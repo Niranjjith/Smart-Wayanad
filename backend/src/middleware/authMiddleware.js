@@ -12,7 +12,10 @@ export const protect = async (req, res, next) => {
       token = req.headers.authorization.split(" ")[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET || "smartwayanadsecret");
       req.user = await User.findById(decoded.id).select("-password");
-      next();
+      if (!req.user) {
+        return res.status(401).json({ message: "User account not found" });
+      }
+      return next();
     } catch (err) {
       console.error("❌ Token error:", err);
       return res.status(401).json({ message: "Not authorized, token failed" });

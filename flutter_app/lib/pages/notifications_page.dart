@@ -26,7 +26,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     try {
       final data = await ApiService.getAlerts();
       // Filter to show only admin alerts
-      final adminOnly = (data as List).where((a) => a['source'] == 'admin').toList();
+      final adminOnly =
+          (data as List).where((a) => a['source'] == 'admin').toList();
       setState(() {
         _alerts = adminOnly;
         _loading = false;
@@ -104,7 +105,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final adminAlerts = _alerts.where((a) => a['source'] == 'admin').toList();
 
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           // Premium App Bar
@@ -162,7 +163,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   Text(
                                     '${_alerts.length} official alerts',
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -171,7 +173,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                              icon: const Icon(Icons.refresh_rounded,
+                                  color: Colors.white),
                               onPressed: loadAlerts,
                             ),
                           ],
@@ -229,7 +232,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: Colors.grey.shade900,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -345,7 +348,8 @@ class _AdminAlertCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(20),
@@ -411,11 +415,12 @@ class _UserAlertCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPending = alert['status'] == 'pending';
-    
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isPending ? Colors.orange.shade200 : Colors.green.shade200,
@@ -457,21 +462,22 @@ class _UserAlertCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade900,
+                          color: colors.onSurface,
                         ),
                       ),
                       Text(
                         _formatDate(alert['createdAt']),
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: isPending ? Colors.orange : Colors.green,
                     borderRadius: BorderRadius.circular(20),
@@ -492,11 +498,12 @@ class _UserAlertCard extends StatelessWidget {
               alert['message'] ?? '',
               style: GoogleFonts.poppins(
                 fontSize: 15,
-                color: Colors.grey.shade800,
+                color: colors.onSurfaceVariant,
                 height: 1.5,
               ),
             ),
-            if (alert['location'] != null && alert['location']['coordinates'] != null) ...[
+            if (alert['location'] != null &&
+                alert['location']['coordinates'] != null) ...[
               const SizedBox(height: 12),
               Row(
                 children: [

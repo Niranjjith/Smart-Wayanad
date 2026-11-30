@@ -18,6 +18,7 @@ import {
   Analytics,
   Psychology,
   Settings,
+  Recycling,
 } from "@mui/icons-material";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -33,6 +34,7 @@ const items = [
   { to: "/analytics", text: "AI Analytics", icon: <Analytics /> },
   { to: "/ai-ml", text: "AI/ML Features", icon: <Psychology /> },
   { to: "/settings", text: "Settings", icon: <Settings /> },
+  { to: "/community", text: "Community Services", icon: <Recycling /> },
 ];
 
 export default function Sidebar() {

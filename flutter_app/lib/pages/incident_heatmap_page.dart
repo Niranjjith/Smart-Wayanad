@@ -62,8 +62,9 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
     const clusterRadius = 0.01; // ~1km
 
     for (final alert in _filteredAlerts) {
-      if (alert['location'] == null || alert['location']['coordinates'] == null) continue;
-      
+      if (alert['location'] == null || alert['location']['coordinates'] == null)
+        continue;
+
       final coords = alert['location']['coordinates'];
       final lat = (coords[1] / clusterRadius).round() * clusterRadius;
       final lng = (coords[0] / clusterRadius).round() * clusterRadius;
@@ -101,7 +102,7 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
     final clusters = _clusteredAlerts;
 
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           'Incident Heatmap',
@@ -125,7 +126,8 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
               children: [
                 // Filter Chips
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -139,13 +141,15 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                         _FilterChip(
                           label: 'Emergency',
                           selected: _selectedFilter == 'emergency',
-                          onTap: () => setState(() => _selectedFilter = 'emergency'),
+                          onTap: () =>
+                              setState(() => _selectedFilter = 'emergency'),
                         ),
                         const SizedBox(width: 8),
                         _FilterChip(
                           label: 'Medical',
                           selected: _selectedFilter == 'medical',
-                          onTap: () => setState(() => _selectedFilter = 'medical'),
+                          onTap: () =>
+                              setState(() => _selectedFilter = 'medical'),
                         ),
                         const SizedBox(width: 8),
                         _FilterChip(
@@ -164,13 +168,15 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                     mapController: _mapController,
                     options: MapOptions(
                       initialCenter: _currentPosition != null
-                          ? LatLng(_currentPosition!.latitude, _currentPosition!.longitude)
+                          ? LatLng(_currentPosition!.latitude,
+                              _currentPosition!.longitude)
                           : LatLng(11.6854, 76.1320), // Wayanad center
                       initialZoom: 12.0,
                     ),
                     children: [
                       TileLayer(
-                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.smartwayanad.app',
                       ),
                       // Current Location Marker
@@ -178,16 +184,19 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                         MarkerLayer(
                           markers: [
                             Marker(
-                              point: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+                              point: LatLng(_currentPosition!.latitude,
+                                  _currentPosition!.longitude),
                               width: 40,
                               height: 40,
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: AppPalette.leaf,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 3),
+                                  border:
+                                      Border.all(color: Colors.white, width: 3),
                                 ),
-                                child: const Icon(Icons.my_location, color: Colors.white, size: 20),
+                                child: const Icon(Icons.my_location,
+                                    color: Colors.white, size: 20),
                               ),
                             ),
                           ],
@@ -200,7 +209,8 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                           final lat = double.parse(coords[0]);
                           final lng = double.parse(coords[1]);
                           final count = clusterAlerts.length;
-                          final primaryType = clusterAlerts.first['alertType'] ?? 'emergency';
+                          final primaryType =
+                              clusterAlerts.first['alertType'] ?? 'emergency';
 
                           return Marker(
                             point: LatLng(lat, lng),
@@ -211,26 +221,36 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                                 showDialog(
                                   context: context,
                                   builder: (context) => AlertDialog(
-                                    title: Text('Incident Cluster', style: GoogleFonts.poppins()),
+                                    title: Text('Incident Cluster',
+                                        style: GoogleFonts.poppins()),
                                     content: Column(
                                       mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('${clusterAlerts.length} incidents in this area', style: GoogleFonts.poppins()),
+                                        Text(
+                                            '${clusterAlerts.length} incidents in this area',
+                                            style: GoogleFonts.poppins()),
                                         const SizedBox(height: 8),
-                                        ...clusterAlerts.take(5).map((alert) => Padding(
-                                          padding: const EdgeInsets.only(bottom: 4),
-                                          child: Text(
-                                            '• ${alert['message'] ?? 'No message'}',
-                                            style: GoogleFonts.poppins(fontSize: 12),
-                                          ),
-                                        )),
+                                        ...clusterAlerts
+                                            .take(5)
+                                            .map((alert) => Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          bottom: 4),
+                                                  child: Text(
+                                                    '• ${alert['message'] ?? 'No message'}',
+                                                    style: GoogleFonts.poppins(
+                                                        fontSize: 12),
+                                                  ),
+                                                )),
                                       ],
                                     ),
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.pop(context),
-                                        child: Text('Close', style: GoogleFonts.poppins()),
+                                        child: Text('Close',
+                                            style: GoogleFonts.poppins()),
                                       ),
                                     ],
                                   ),
@@ -238,9 +258,11 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                               },
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: _getAlertColor(primaryType).withValues(alpha: 0.8),
+                                  color: _getAlertColor(primaryType)
+                                      .withValues(alpha: 0.8),
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 2),
+                                  border:
+                                      Border.all(color: Colors.white, width: 2),
                                 ),
                                 child: Center(
                                   child: Text(
@@ -282,7 +304,8 @@ class _IncidentHeatmapPageState extends State<IncidentHeatmapPage> {
                         children: [
                           _LegendItem(color: Colors.red, label: 'Emergency'),
                           _LegendItem(color: Colors.pink, label: 'Medical'),
-                          _LegendItem(color: Colors.orange, label: 'Earthquake'),
+                          _LegendItem(
+                              color: Colors.orange, label: 'Earthquake'),
                           _LegendItem(color: Colors.blue, label: 'Tsunami'),
                           _LegendItem(color: Colors.cyan, label: 'Flood'),
                         ],
@@ -360,4 +383,3 @@ class _LegendItem extends StatelessWidget {
     );
   }
 }
-

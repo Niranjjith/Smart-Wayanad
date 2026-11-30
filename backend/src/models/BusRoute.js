@@ -16,6 +16,11 @@ const subRouteSchema = new mongoose.Schema(
 const busRouteSchema = new mongoose.Schema(
   {
     routeNo: { type: String, required: true, unique: true },
+    operator: {
+      type: String,
+      enum: ["ksrtc", "private", "other"],
+      default: "other",
+    },
     origin: { type: String, required: true },
     destination: { type: String, required: true },
     firstBus: { type: String, default: "" },

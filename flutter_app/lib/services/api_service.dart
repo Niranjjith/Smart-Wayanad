@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'app_language.dart';
 
 /// 🌿 Smart Wayanad API Service
 /// Handles all backend communication between Flutter app ↔ Node.js backend.
@@ -54,12 +55,13 @@ class ApiService {
     } catch (e) {
       print("⚠️ POST /$endpoint error: $e");
       // Handle network errors
-      if (e.toString().contains('SocketException') || 
+      if (e.toString().contains('SocketException') ||
           e.toString().contains('Failed host lookup') ||
           e.toString().contains('Connection refused')) {
         return {
           'error': true,
-          'message': 'Cannot connect to server. Please check your internet connection.',
+          'message':
+              'Cannot connect to server. Please check your internet connection.',
           'statusCode': 0,
         };
       }
@@ -108,8 +110,41 @@ class ApiService {
     // Save token if present
     if (result != null && result['token'] != null) {
       await saveToken(result['token']);
+      final settings = result['settings'];
+      if (settings is Map && settings['language'] is String) {
+        await AppLanguage.instance.setLanguage(settings['language']);
+      }
     }
     return result;
+  }
+
+  static Future<void> saveUserSettings(Map<String, dynamic> settings) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw StateError('Sign in to sync settings with your account.');
+    }
+
+    final response = await http.put(
+      Uri.parse("$_baseUrl/auth/profile"),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+      body: jsonEncode({"settings": settings}),
+    );
+
+    if (response.statusCode != 200) {
+      var message = 'Could not sync settings with the server.';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map && body['message'] is String) {
+          message = body['message'];
+        }
+      } catch (_) {
+        // Keep the actionable default when the server response isn't JSON.
+      }
+      throw StateError(message);
+    }
   }
 
   static Future<List<dynamic>> getUsers() async {
@@ -292,11 +327,9 @@ class ApiService {
   static Future<Map<String, dynamic>?> sendChatbotMessage(
       String message, String? userId) async {
     try {
-      final result = await _post("chatbot", {
-        "message": message,
-        "userId": userId ?? "Guest"
-      });
-      
+      final result = await _post(
+          "chatbot", {"message": message, "userId": userId ?? "Guest"});
+
       // Check for errors
       if (result != null && result['error'] == true) {
         return {
@@ -305,7 +338,7 @@ class ApiService {
           'confidence': 0.0,
         };
       }
-      
+
       return result;
     } catch (e) {
       print("⚠️ Chatbot error: $e");
@@ -327,14 +360,19 @@ class ApiService {
     String? origin,
     String? destination,
     String? query,
+    String? operator,
   }) async {
     String url = "analytics/routes/recommendations?";
     if (query != null && query.isNotEmpty) {
       url += "query=${Uri.encodeComponent(query)}";
     } else if (origin != null && destination != null) {
-      url += "origin=${Uri.encodeComponent(origin)}&destination=${Uri.encodeComponent(destination)}";
+      url +=
+          "origin=${Uri.encodeComponent(origin)}&destination=${Uri.encodeComponent(destination)}";
     } else {
       return null;
+    }
+    if (operator != null && operator.isNotEmpty) {
+      url += "&operator=${Uri.encodeComponent(operator)}";
     }
     final data = await _get(url);
     return data is Map<String, dynamic> ? data : null;
@@ -357,6 +395,130 @@ class ApiService {
   static Future<List<dynamic>> getLocationsByType(String type) async {
     final data = await _get("location/$type");
     return data is List ? data : [];
+  }
+
+  static Future<List<dynamic>> getDirectoryLocations() async {
+    final data = await _getRequired("location");
+    if (data is! List) {
+      throw const FormatException("Directory response was not a list");
+    }
+    return data;
+  }
+
+  static Future<List<dynamic>> getWasteSchedules({String? area}) async {
+    final uri = Uri.parse("$_baseUrl/waste/schedules").replace(
+      queryParameters:
+          area == null || area.trim().isEmpty ? null : {"area": area.trim()},
+    );
+    final data = await _getUriRequired(uri);
+    if (data is! List) {
+      throw const FormatException("Waste schedule response was not a list");
+    }
+    return data;
+  }
+
+  static Future<Map<String, dynamic>> submitMissedPickup({
+    required String area,
+    required String address,
+    required String details,
+    String? ward,
+  }) {
+    return _postAuthenticated("waste/missed-pickups", {
+      "area": area,
+      "ward": ward ?? "",
+      "address": address,
+      "details": details,
+    });
+  }
+
+  static Future<List<dynamic>> getLostFoundReports({
+    String? type,
+    String? area,
+    String? search,
+  }) async {
+    final query = <String, String>{
+      if (type != null && type.isNotEmpty) "type": type,
+      if (area != null && area.isNotEmpty) "area": area,
+      if (search != null && search.trim().isNotEmpty) "search": search.trim(),
+    };
+    final uri = Uri.parse("$_baseUrl/lost-found").replace(
+      queryParameters: query.isEmpty ? null : query,
+    );
+    final data = await _getUriRequired(uri);
+    if (data is! List) {
+      throw const FormatException("Lost-and-found response was not a list");
+    }
+    return data;
+  }
+
+  static Future<Map<String, dynamic>> submitLostFoundReport({
+    required String type,
+    required String itemName,
+    required String category,
+    required String description,
+    required String area,
+    required DateTime incidentDate,
+    String contactPhone = "",
+    bool shareContact = false,
+  }) {
+    return _postAuthenticated("lost-found", {
+      "type": type,
+      "itemName": itemName,
+      "category": category,
+      "description": description,
+      "area": area,
+      "incidentDate": incidentDate.toIso8601String(),
+      "contactPhone": contactPhone,
+      "shareContact": shareContact,
+    });
+  }
+
+  static Future<dynamic> _getRequired(String endpoint) {
+    return _getUriRequired(Uri.parse("$_baseUrl/$endpoint"));
+  }
+
+  static Future<dynamic> _getUriRequired(Uri uri) async {
+    final response = await http.get(uri);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(_responseMessage(response));
+    }
+    return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> _postAuthenticated(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw StateError("Sign in to submit a report.");
+    }
+    final response = await http.post(
+      Uri.parse("$_baseUrl/$endpoint"),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+      body: jsonEncode(body),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(_responseMessage(response));
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException("The server returned an invalid response");
+    }
+    return data;
+  }
+
+  static String _responseMessage(http.Response response) {
+    try {
+      final data = jsonDecode(response.body);
+      if (data is Map && data["message"] is String) return data["message"];
+    } on FormatException {
+      // Use the status when the server does not return JSON.
+    }
+    return "Request failed with status ${response.statusCode}";
   }
 
   static Future<Map<String, dynamic>?> addLocation({

@@ -113,7 +113,7 @@ export const getProfile = async (req, res) => {
 // ✅ UPDATE PROFILE — PUT /api/auth/profile (Protected route)
 export const updateProfile = async (req, res) => {
   try {
-    const { name, email, password, phone, profilePhoto } = req.body;
+    const { name, email, password, phone, profilePhoto, settings } = req.body;
     const user = await User.findById(req.user.id);
 
     if (!user) {
@@ -148,6 +148,30 @@ export const updateProfile = async (req, res) => {
     // Update profile photo if provided
     if (profilePhoto !== undefined) {
       user.profilePhoto = profilePhoto || "";
+    }
+
+    if (settings !== undefined) {
+      if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+        return res.status(400).json({ message: "Settings must be an object" });
+      }
+      if (settings.language !== undefined) {
+        if (!["en", "ml"].includes(settings.language)) {
+          return res.status(400).json({ message: "Language must be 'en' or 'ml'" });
+        }
+        user.settings.language = settings.language;
+      }
+      if (settings.notifications !== undefined) {
+        if (typeof settings.notifications !== "boolean") {
+          return res.status(400).json({ message: "Notifications must be a boolean" });
+        }
+        user.settings.notifications = settings.notifications;
+      }
+      if (settings.darkMode !== undefined) {
+        if (typeof settings.darkMode !== "boolean") {
+          return res.status(400).json({ message: "Dark mode must be a boolean" });
+        }
+        user.settings.darkMode = settings.darkMode;
+      }
     }
 
     await user.save();

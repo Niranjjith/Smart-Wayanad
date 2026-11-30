@@ -9,18 +9,23 @@ import 'climate_page.dart';
 import 'chatbot_page.dart';
 import 'bus_routes_page.dart';
 import 'profile_page.dart';
-import 'splash_page.dart';
+import 'settings_page.dart';
 import 'helpline_page.dart';
 import 'hospital_page.dart';
 import 'taxi_page.dart';
 import 'clinic_page.dart';
+import 'hotel_page.dart';
+import 'restaurant_page.dart';
+import 'local_directory_page.dart';
+import 'lost_found_page.dart';
+import 'waste_collection_page.dart';
 import 'notifications_page.dart';
 import 'smart_route_page.dart';
-import 'ai_ml_page.dart';
 import 'ar_navigation_page.dart';
 import 'incident_heatmap_page.dart';
 import 'app_guide_page.dart';
 import '../services/api_service.dart';
+import '../services/app_language.dart';
 import '../constants/branding.dart';
 
 class HomePage extends StatefulWidget {
@@ -39,9 +44,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   late Animation<double> _fadeAnimation;
   bool _isServerOnline = false;
   late Map _currentUser;
+
   /// Darkens the Wayanad hero when pointer hovers (desktop / web).
   bool _heroPointerInside = false;
-  
+
   @override
   void initState() {
     super.initState();
@@ -52,21 +58,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-    
+
     _fadeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
     )..forward();
-    
+
     _pulseAnimation = Tween<double>(begin: 0.98, end: 1.02).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
     );
   }
-  
+
   void updateUser(Map newUser) {
     setState(() {
       _currentUser = newUser;
@@ -80,6 +86,66 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
+  Future<void> _openProfile() async {
+    setState(() => _selectedIndex = 2);
+    final updatedUser = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProfilePage(user: _currentUser)),
+    );
+    if (mounted) {
+      setState(() {
+        _selectedIndex = 0;
+        if (updatedUser is Map) {
+          _currentUser = Map<String, dynamic>.from(updatedUser);
+        }
+      });
+    }
+  }
+
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SettingsPage(user: _currentUser)),
+    );
+  }
+
+  void _openSos() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => HelpPage(user: _currentUser)),
+    );
+  }
+
+  Widget _headerAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color? backgroundColor,
+    bool prominent = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: backgroundColor ?? Colors.white.withValues(alpha: 0.22),
+        elevation: prominent ? 5 : 0,
+        shadowColor: const Color(0xFFE53935).withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        child: IconButton(
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            foregroundColor: Colors.white,
+            fixedSize: const Size(42, 42),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: Icon(icon, size: prominent ? 24 : 21),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _pulseController.dispose();
@@ -90,12 +156,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   String _getProfilePhotoUrl() {
     final profilePhoto = _currentUser['profilePhoto'];
     if (profilePhoto != null && profilePhoto.toString().isNotEmpty) {
-      if (profilePhoto.toString().startsWith('data:image') || 
+      if (profilePhoto.toString().startsWith('data:image') ||
           profilePhoto.toString().startsWith('http')) {
         return profilePhoto.toString();
       }
-      final baseUrl = (Platform.isWindows || Platform.isMacOS) 
-          ? "http://localhost:5000" 
+      final baseUrl = (Platform.isWindows || Platform.isMacOS)
+          ? "http://localhost:5000"
           : "http://192.168.1.2:5000";
       return "$baseUrl$profilePhoto";
     }
@@ -120,13 +186,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     // Organized feature categories
     final quickAccess = [
       {
-        "title": "Bus Routes",
+        "title": AppStrings.of(context, 'busRoutes'),
         "icon": Icons.directions_bus_rounded,
         "color": AppPalette.leaf,
         "page": const BusRoutesPage(),
       },
       {
-        "title": "Smart Route",
+        "title": AppStrings.of(context, 'smartRoute'),
         "icon": Icons.route_rounded,
         "color": AppPalette.mint,
         "page": const SmartRoutePage(),
@@ -150,39 +216,72 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     final services = [
       {
-        "title": "Hospitals",
+        "title": AppStrings.of(context, 'hospitals'),
         "icon": Icons.local_hospital_rounded,
         "color": const Color(0xFF2D6A4F),
         "page": const HospitalPage(),
       },
       {
-        "title": "Clinics",
+        "title": AppStrings.of(context, 'clinics'),
         "icon": Icons.healing_rounded,
         "color": const Color(0xFF40916C),
         "page": const ClinicPage(),
       },
       {
-        "title": "Helpline",
+        "title": AppStrings.of(context, 'helpline'),
         "icon": Icons.phone_in_talk_rounded,
         "color": AppPalette.leaf,
         "page": const HelplinePage(),
       },
       {
-        "title": "Taxi",
+        "title": AppStrings.of(context, 'taxiStands'),
         "icon": Icons.local_taxi_rounded,
         "color": const Color(0xFF52796F),
         "page": const TaxiPage(),
       },
+      {
+        "title": AppStrings.of(context, 'hotels'),
+        "icon": Icons.hotel_rounded,
+        "color": const Color(0xFF6D597A),
+        "page": const HotelPage(),
+      },
+      {
+        "title": AppStrings.of(context, 'restaurants'),
+        "icon": Icons.restaurant_rounded,
+        "color": const Color(0xFFBC6C25),
+        "page": const RestaurantPage(),
+      },
+      {
+        "title": AppStrings.of(context, 'localServices'),
+        "icon": Icons.handyman_rounded,
+        "color": const Color(0xFF52796F),
+        "page": const LocalDirectoryPage(
+          category: LocalDirectoryCategory.localServices,
+        ),
+      },
+      {
+        "title": AppStrings.of(context, 'touristAssistance'),
+        "icon": Icons.travel_explore_rounded,
+        "color": const Color(0xFF6D597A),
+        "page": const LocalDirectoryPage(
+          category: LocalDirectoryCategory.touristAssistance,
+        ),
+      },
+      {
+        "title": AppStrings.of(context, 'wasteCollection'),
+        "icon": Icons.recycling_rounded,
+        "color": const Color(0xFF2D6A4F),
+        "page": const WasteCollectionPage(),
+      },
+      {
+        "title": AppStrings.of(context, 'lostFound'),
+        "icon": Icons.search_rounded,
+        "color": const Color(0xFF52796F),
+        "page": const LostFoundPage(),
+      },
     ];
 
     final advanced = [
-      {
-        "title": "AI/ML",
-        "icon": Icons.psychology_rounded,
-        "color": const Color(0xFF1B5E20),
-        "page": const AIMLPage(),
-        "badge": "NEW",
-      },
       {
         "title": "AR Nav",
         "icon": Icons.camera_alt_rounded,
@@ -222,10 +321,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               surfaceTintColor: Colors.transparent,
               flexibleSpace: FlexibleSpaceBar(
                 background: MouseRegion(
-                  onEnter: (_) =>
-                      setState(() => _heroPointerInside = true),
-                  onExit: (_) =>
-                      setState(() => _heroPointerInside = false),
+                  onEnter: (_) => setState(() => _heroPointerInside = true),
+                  onExit: (_) => setState(() => _heroPointerInside = false),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -274,10 +371,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                         vertical: 6,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.2),
+                                        color:
+                                            Colors.white.withValues(alpha: 0.2),
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.35),
+                                          color: Colors.white
+                                              .withValues(alpha: 0.35),
                                           width: 1.5,
                                         ),
                                       ),
@@ -297,7 +396,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           const SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              _isServerOnline ? 'Online' : 'Offline',
+                                              _isServerOnline
+                                                  ? 'Online'
+                                                  : 'Offline',
                                               style: GoogleFonts.poppins(
                                                 color: Colors.white,
                                                 fontSize: 10,
@@ -312,60 +413,40 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                   const Spacer(),
-                                  Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                const NotificationsPage(),
-                                          ),
-                                        );
-                                      },
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.22),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: const Icon(
-                                          Icons.notifications_outlined,
-                                          color: Colors.white,
-                                          size: 22,
-                                        ),
+                                  _headerAction(
+                                    icon: Icons.notifications_outlined,
+                                    tooltip: AppStrings.of(
+                                      context,
+                                      'notifications',
+                                    ),
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const NotificationsPage(),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: () {
-                                        Navigator.pushAndRemoveUntil(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => const SplashPage(),
-                                          ),
-                                          (route) => false,
-                                        );
-                                      },
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.22),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: const Icon(
-                                          Icons.logout_rounded,
-                                          color: Colors.white,
-                                          size: 22,
-                                        ),
-                                      ),
-                                    ),
+                                  const SizedBox(width: 5),
+                                  _headerAction(
+                                    icon: Icons.settings_rounded,
+                                    tooltip: AppStrings.of(context, 'settings'),
+                                    onPressed: _openSettings,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  _headerAction(
+                                    icon: Icons.person_rounded,
+                                    tooltip: AppStrings.of(context, 'profile'),
+                                    onPressed: _openProfile,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  _headerAction(
+                                    icon: Icons.sos_rounded,
+                                    tooltip:
+                                        AppStrings.of(context, 'emergencySos'),
+                                    onPressed: _openSos,
+                                    backgroundColor: const Color(0xFFE53935),
+                                    prominent: true,
                                   ),
                                 ],
                               ),
@@ -388,7 +469,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                       child: SizedBox(
                                         width: box.maxWidth,
                                         child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           mainAxisSize: MainAxisSize.min,
@@ -478,7 +560,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                                               ),
                                                               child: Center(
                                                                 child: Text(
-                                                                  (user["name"]?[0] ??
+                                                                  (user["name"]
+                                                                              ?[
+                                                                              0] ??
                                                                           "U")
                                                                       .toUpperCase(),
                                                                   style: GoogleFonts
@@ -721,7 +805,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => feature["page"] as Widget),
+                          MaterialPageRoute(
+                              builder: (_) => feature["page"] as Widget),
                         );
                       },
                     );
@@ -882,69 +967,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     onTap: () => setState(() => _selectedIndex = 0),
                   ),
                 ),
-                // SOS Button
-                SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => HelpPage(user: _currentUser),
-                          ),
-                        );
-                      },
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFE53935), Color(0xFFC62828)],
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFE53935).withValues(alpha: 0.45),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.sos_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
                 // Profile
                 Expanded(
                   child: _ModernNavItem(
                     icon: Icons.person_rounded,
                     label: "Profile",
                     isSelected: _selectedIndex == 2,
-                    onTap: () async {
-                      setState(() => _selectedIndex = 2);
-                      final updatedUser = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ProfilePage(user: _currentUser),
-                        ),
-                      );
-                      if (updatedUser != null && mounted) {
-                        setState(() {
-                          _currentUser = Map<String, dynamic>.from(
-                            updatedUser is Map ? updatedUser : _currentUser,
-                          );
-                        });
-                      }
-                    },
+                    onTap: _openProfile,
                   ),
                 ),
               ],
@@ -1325,7 +1354,7 @@ class _ModernGuidelinesCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-              ...guidelines.map((guideline) => Padding(
+          ...guidelines.map((guideline) => Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

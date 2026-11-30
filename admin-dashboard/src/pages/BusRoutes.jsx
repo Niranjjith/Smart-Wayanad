@@ -24,6 +24,10 @@ import {
   Grid,
   Switch,
   FormControlLabel,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from "@mui/material";
 import {
   Add,
@@ -57,6 +61,7 @@ export default function BusRoutes() {
 
   const [form, setForm] = useState({
     routeNo: "",
+    operator: "private",
     origin: "",
     destination: "",
     firstBus: "",
@@ -108,6 +113,7 @@ export default function BusRoutes() {
       setEditId(route._id);
       setForm({
         routeNo: route.routeNo || "",
+        operator: route.operator || (route.routeNo?.toUpperCase().startsWith("KSRTC") ? "ksrtc" : "private"),
         origin: route.origin || "",
         destination: route.destination || "",
         firstBus: route.firstBus || "",
@@ -120,6 +126,7 @@ export default function BusRoutes() {
       setEditId(null);
       setForm({
         routeNo: "",
+        operator: "private",
         origin: "",
         destination: "",
         firstBus: "",
@@ -627,6 +634,18 @@ export default function BusRoutes() {
                 required
                 sx={{ borderRadius: 2 }}
               />
+              <FormControl fullWidth>
+                <InputLabel>Operator</InputLabel>
+                <Select
+                  label="Operator"
+                  value={form.operator}
+                  onChange={(e) => setForm({ ...form, operator: e.target.value })}
+                >
+                  <MenuItem value="ksrtc">KSRTC</MenuItem>
+                  <MenuItem value="private">Private</MenuItem>
+                  <MenuItem value="other">Other</MenuItem>
+                </Select>
+              </FormControl>
               <Stack direction="row" spacing={2}>
                 <TextField
                   label="Origin"

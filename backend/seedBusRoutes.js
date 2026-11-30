@@ -745,6 +745,136 @@ const sampleBusRoutes = [
         via: "Thirunelli, Kuttiady"
       }
     ]
+  },
+  {
+    routeNo: "PVT-301",
+    operator: "private",
+    origin: "Kalpetta",
+    destination: "Meppadi",
+    firstBus: "05:30",
+    lastBus: "21:30",
+    frequencyMin: "20",
+    description: "Private bus service to Meppadi via Chundale",
+    distance: 20,
+    estimatedTime: 35,
+    popularity: 88
+  },
+  {
+    routeNo: "PVT-302",
+    operator: "private",
+    origin: "Sulthan Bathery",
+    destination: "Pulpally",
+    firstBus: "05:45",
+    lastBus: "20:45",
+    frequencyMin: "30",
+    description: "Private service via Irulam",
+    distance: 36,
+    estimatedTime: 55,
+    popularity: 82
+  },
+  {
+    routeNo: "PVT-303",
+    operator: "private",
+    origin: "Kalpetta",
+    destination: "Pookode Lake",
+    firstBus: "06:30",
+    lastBus: "18:30",
+    frequencyMin: "30",
+    description: "Private tourist and local route via Vythiri",
+    distance: 18,
+    estimatedTime: 30,
+    popularity: 90
+  },
+  {
+    routeNo: "PVT-304",
+    operator: "private",
+    origin: "Mananthavady",
+    destination: "Thalassery",
+    firstBus: "05:30",
+    lastBus: "19:00",
+    frequencyMin: "45",
+    description: "Private inter-district route via Kutta",
+    distance: 72,
+    estimatedTime: 120,
+    popularity: 79
+  },
+  {
+    routeNo: "PVT-305",
+    operator: "private",
+    origin: "Sulthan Bathery",
+    destination: "Kozhikode",
+    firstBus: "04:45",
+    lastBus: "20:30",
+    frequencyMin: "45",
+    description: "Private fast service via Meppadi and Thamarassery",
+    distance: 106,
+    estimatedTime: 165,
+    popularity: 84
+  },
+  {
+    routeNo: "PVT-306",
+    operator: "private",
+    origin: "Kalpetta",
+    destination: "Thalassery",
+    firstBus: "05:15",
+    lastBus: "19:15",
+    frequencyMin: "60",
+    description: "Private route via Mananthavady",
+    distance: 98,
+    estimatedTime: 155,
+    popularity: 76
+  },
+  {
+    routeNo: "PVT-307",
+    operator: "private",
+    origin: "Mananthavady",
+    destination: "Kannur",
+    firstBus: "05:45",
+    lastBus: "19:30",
+    frequencyMin: "60",
+    description: "Private inter-district route",
+    distance: 85,
+    estimatedTime: 145,
+    popularity: 74
+  },
+  {
+    routeNo: "PVT-308",
+    operator: "private",
+    origin: "Kalpetta",
+    destination: "Ambalavayal",
+    firstBus: "06:00",
+    lastBus: "20:30",
+    frequencyMin: "25",
+    description: "Private service via Sulthan Bathery road",
+    distance: 30,
+    estimatedTime: 45,
+    popularity: 80
+  },
+  {
+    routeNo: "PVT-309",
+    operator: "private",
+    origin: "Sulthan Bathery",
+    destination: "Nanjangud",
+    firstBus: "06:30",
+    lastBus: "18:30",
+    frequencyMin: "90",
+    description: "Private cross-border route to Nanjangud",
+    distance: 68,
+    estimatedTime: 110,
+    popularity: 65
+  },
+  {
+    routeNo: "PVT-310",
+    operator: "private",
+    origin: "Mananthavady",
+    destination: "Pazhayangadi",
+    firstBus: "06:15",
+    lastBus: "18:15",
+    frequencyMin: "90",
+    description: "Private route via Iritty",
+    distance: 92,
+    estimatedTime: 150,
+    popularity: 61
   }
 ];
 
@@ -763,7 +893,13 @@ const seedBusRoutes = async () => {
       try {
         const existing = await BusRoute.findOne({ routeNo: route.routeNo });
         if (existing) {
-          console.log(`⏭️  Route ${route.routeNo} already exists, skipping...`);
+          const operator = route.operator ||
+            (route.routeNo.toUpperCase().startsWith("KSRTC") ? "ksrtc" : "private");
+          await BusRoute.findByIdAndUpdate(existing._id, {
+            ...route,
+            operator,
+          });
+          console.log(`🔄 Updated route: ${route.routeNo}`);
           continue;
         }
         const newRoute = await BusRoute.create(route);

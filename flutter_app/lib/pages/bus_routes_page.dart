@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/branding.dart';
+import '../services/app_language.dart';
 import '../services/api_service.dart';
 
 /// 🚌 Premium Bus Routes Page with Sub-Routes Support
@@ -16,6 +17,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
   List filteredRoutes = [];
   bool loading = true;
   String query = "";
+  String selectedOperator = "all";
   Set<String> expandedRoutes = {};
 
   Future<void> _load() async {
@@ -24,9 +26,9 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
       final data = await ApiService.getBusRoutes();
       setState(() {
         routes = data;
-        filteredRoutes = routes.where((r) => r['isActive'] != false).toList();
         loading = false;
       });
+      _filterRoutes(query);
     } catch (e) {
       setState(() => loading = false);
       if (mounted) {
@@ -46,33 +48,45 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
   void _filterRoutes(String q) {
     setState(() {
       query = q.toLowerCase();
-      if (q.isEmpty) {
-        filteredRoutes = routes.where((r) => r['isActive'] != false).toList();
-      } else {
-        filteredRoutes = routes.where((r) {
-          if (r['isActive'] == false) return false;
-          final routeNo = r['routeNo']?.toString().toLowerCase() ?? '';
-          final origin = r['origin']?.toString().toLowerCase() ?? '';
-          final destination = r['destination']?.toString().toLowerCase() ?? '';
-          final description = r['description']?.toString().toLowerCase() ?? '';
-          
-          // Also search in sub-routes
-          final subRoutes = r['subRoutes'] as List? ?? [];
-          final hasMatchingSubRoute = subRoutes.any((sr) {
-            final srNo = sr['subRouteNo']?.toString().toLowerCase() ?? '';
-            final srOrigin = sr['origin']?.toString().toLowerCase() ?? '';
-            final srDest = sr['destination']?.toString().toLowerCase() ?? '';
-            return srNo.contains(query) || srOrigin.contains(query) || srDest.contains(query);
-          });
-          
-          return routeNo.contains(query) ||
-              origin.contains(query) ||
-              destination.contains(query) ||
-              description.contains(query) ||
-              hasMatchingSubRoute;
-        }).toList();
-      }
+      filteredRoutes = routes.where((r) {
+        if (r['isActive'] == false) return false;
+        final operator = (r['operator'] ?? '').toString().toLowerCase();
+        final inferredOperator = (r['routeNo'] ?? '').toString().toLowerCase();
+        final isKsrtc =
+            operator == "ksrtc" || inferredOperator.startsWith("ksrtc");
+        final matchesOperator = selectedOperator == "all" ||
+            (selectedOperator == "ksrtc" && isKsrtc) ||
+            (selectedOperator == "private" && !isKsrtc);
+        if (!matchesOperator) return false;
+        if (query.isEmpty) return true;
+
+        final routeNo = r['routeNo']?.toString().toLowerCase() ?? '';
+        final origin = r['origin']?.toString().toLowerCase() ?? '';
+        final destination = r['destination']?.toString().toLowerCase() ?? '';
+        final description = r['description']?.toString().toLowerCase() ?? '';
+
+        final subRoutes = r['subRoutes'] as List? ?? [];
+        final hasMatchingSubRoute = subRoutes.any((sr) {
+          final srNo = sr['subRouteNo']?.toString().toLowerCase() ?? '';
+          final srOrigin = sr['origin']?.toString().toLowerCase() ?? '';
+          final srDest = sr['destination']?.toString().toLowerCase() ?? '';
+          return srNo.contains(query) ||
+              srOrigin.contains(query) ||
+              srDest.contains(query);
+        });
+
+        return routeNo.contains(query) ||
+            origin.contains(query) ||
+            destination.contains(query) ||
+            description.contains(query) ||
+            hasMatchingSubRoute;
+      }).toList();
     });
+  }
+
+  void _setOperatorFilter(String operator) {
+    setState(() => selectedOperator = operator);
+    _filterRoutes(query);
   }
 
   void _toggleExpand(String routeId) {
@@ -88,7 +102,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           // Premium App Bar with Gradient
@@ -137,7 +151,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Bus Routes',
+                                    AppStrings.of(context, 'busRoutes'),
                                     style: GoogleFonts.poppins(
                                       color: Colors.white,
                                       fontSize: 28,
@@ -147,7 +161,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Find your perfect route',
+                                    AppStrings.of(context, 'findRoute'),
                                     style: GoogleFonts.poppins(
                                       color: Colors.white.withOpacity(0.9),
                                       fontSize: 14,
@@ -171,37 +185,82 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+              child: Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: TextField(
-                  onChanged: _filterRoutes,
-                  decoration: InputDecoration(
-                    hintText: "Search by route, origin, or destination...",
-                    hintStyle: GoogleFonts.poppins(
-                      color: Colors.grey.shade500,
-                      fontSize: 15,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: AppPalette.leaf,
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
+                    child: TextField(
+                      onChanged: _filterRoutes,
+                      decoration: InputDecoration(
+                        hintText: AppStrings.of(context, 'searchRoutes'),
+                        hintStyle: GoogleFonts.poppins(
+                          color: Colors.grey.shade500,
+                          fontSize: 15,
+                        ),
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: AppPalette.leaf,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'allBuses')),
+                        selected: selectedOperator == "all",
+                        onSelected: (_) => _setOperatorFilter("all"),
+                        selectedColor: Colors.black12,
+                        labelStyle: const TextStyle(color: Colors.black87),
+                      ),
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'ksrtc')),
+                        selected: selectedOperator == "ksrtc",
+                        onSelected: (_) => _setOperatorFilter("ksrtc"),
+                        selectedColor: Colors.black12,
+                        labelStyle: const TextStyle(color: Colors.black87),
+                      ),
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'private')),
+                        selected: selectedOperator == "private",
+                        onSelected: (_) => _setOperatorFilter("private"),
+                        selectedColor: Colors.black12,
+                        labelStyle: const TextStyle(color: Colors.black87),
+                      ),
+                    ],
+                  ),
+                  if (filteredRoutes.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        "${filteredRoutes.length} ${AppStrings.of(context, 'routesFound')}",
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -228,7 +287,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              "No routes found",
+                              AppStrings.of(context, 'noRoutes'),
                               style: GoogleFonts.poppins(
                                 fontSize: 18,
                                 color: Colors.grey.shade600,
@@ -238,8 +297,9 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                             const SizedBox(height: 8),
                             Text(
                               query.isEmpty
-                                  ? "Routes will appear here"
-                                  : "Try a different search term",
+                                  ? AppStrings.of(context, 'routesAppear')
+                                  : AppStrings.of(
+                                      context, 'tryDifferentSearch'),
                               style: GoogleFonts.poppins(
                                 fontSize: 14,
                                 color: Colors.grey.shade500,
@@ -293,21 +353,20 @@ class _PremiumRouteCard extends StatelessWidget {
     final subRoutes = route['subRoutes'] as List? ?? [];
     final hasSubRoutes = subRoutes.isNotEmpty;
     final isActive = route['isActive'] != false;
+    final colors = Theme.of(context).colorScheme;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isActive
-              ? AppPalette.leaf.withOpacity(0.2)
-              : Colors.grey.shade300,
-          width: 2,
+          color: isActive ? colors.outlineVariant : colors.outline,
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -326,92 +385,62 @@ class _PremiumRouteCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      // Route Number Badge
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: AppPalette.accentGradient,
-                          ),
+                          color: colors.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          'Route ${route['routeNo'] ?? '--'}',
+                          '${AppStrings.of(context, 'route')} ${route['routeNo'] ?? '--'}',
                           style: GoogleFonts.poppins(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // Status Chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? Colors.green.shade50
-                              : Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          isActive ? 'Active' : 'Inactive',
-                          style: GoogleFonts.poppins(
-                            color: isActive
-                                ? Colors.green.shade700
-                                : Colors.grey.shade700,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
                       const Spacer(),
-                      // Sub-routes count
-                      if (hasSubRoutes)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppPalette.leaf.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.route,
-                                size: 14,
-                                color: AppPalette.leaf,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${subRoutes.length}',
-                                style: GoogleFonts.poppins(
-                                  color: AppPalette.leaf,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (hasSubRoutes) const SizedBox(width: 8),
-                      // Expand Icon
                       if (hasSubRoutes)
                         Icon(
                           isExpanded
                               ? Icons.expand_less_rounded
                               : Icons.expand_more_rounded,
-                          color: AppPalette.leaf,
+                          color: colors.onSurface,
                         ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _RouteTag(
+                        label: AppStrings.of(
+                          context,
+                          ((route['operator'] ?? '').toString().toLowerCase() ==
+                                      'ksrtc' ||
+                                  (route['routeNo'] ?? '')
+                                      .toString()
+                                      .toLowerCase()
+                                      .startsWith('ksrtc'))
+                              ? 'ksrtc'
+                              : 'private',
+                        ),
+                      ),
+                      _RouteTag(
+                        label: isActive
+                            ? AppStrings.of(context, 'active')
+                            : AppStrings.of(context, 'inactive'),
+                      ),
+                      if (hasSubRoutes)
+                        _RouteTag(
+                            label:
+                                '${subRoutes.length} ${AppStrings.of(context, 'subRoutes')}'),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -423,7 +452,7 @@ class _PremiumRouteCard extends StatelessWidget {
                           icon: Icons.location_on_rounded,
                           iconColor: AppPalette.leaf,
                           text: route['origin'] ?? '--',
-                          label: 'From',
+                          label: AppStrings.of(context, 'from'),
                         ),
                       ),
                       Padding(
@@ -439,7 +468,7 @@ class _PremiumRouteCard extends StatelessWidget {
                           icon: Icons.location_on_rounded,
                           iconColor: AppPalette.pine,
                           text: route['destination'] ?? '--',
-                          label: 'To',
+                          label: AppStrings.of(context, 'to'),
                         ),
                       ),
                     ],
@@ -455,29 +484,30 @@ class _PremiumRouteCard extends StatelessWidget {
                         color: Colors.grey.shade50,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
+                      child: Wrap(
+                        spacing: 16,
+                        runSpacing: 10,
                         children: [
                           if (route['firstBus'] != null) ...[
                             _ScheduleItem(
                               icon: Icons.schedule_rounded,
-                              label: 'First',
+                              label: AppStrings.of(context, 'first'),
                               value: route['firstBus'],
                             ),
-                            const SizedBox(width: 16),
                           ],
                           if (route['lastBus'] != null) ...[
                             _ScheduleItem(
                               icon: Icons.schedule_rounded,
-                              label: 'Last',
+                              label: AppStrings.of(context, 'last'),
                               value: route['lastBus'],
                             ),
-                            const SizedBox(width: 16),
                           ],
                           if (route['frequencyMin'] != null)
                             _ScheduleItem(
                               icon: Icons.timer_rounded,
-                              label: 'Every',
-                              value: '${route['frequencyMin']} min',
+                              label: AppStrings.of(context, 'every'),
+                              value:
+                                  '${route['frequencyMin']} ${AppStrings.of(context, 'minutes')}',
                             ),
                         ],
                       ),
@@ -519,15 +549,15 @@ class _PremiumRouteCard extends StatelessWidget {
                         Icon(
                           Icons.route_rounded,
                           size: 18,
-                          color: AppPalette.leaf,
+                          color: Colors.black,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Sub-Routes',
+                          AppStrings.of(context, 'subRoutes'),
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: Colors.grey.shade800,
+                            color: Colors.black,
                           ),
                         ),
                       ],
@@ -545,6 +575,34 @@ class _PremiumRouteCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _RouteTag extends StatelessWidget {
+  final String label;
+
+  const _RouteTag({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          color: colors.onSurface,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -573,7 +631,7 @@ class _LocationRow extends StatelessWidget {
           label,
           style: GoogleFonts.poppins(
             fontSize: 11,
-            color: Colors.grey.shade600,
+            color: Colors.black54,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -588,7 +646,7 @@ class _LocationRow extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade900,
+                  color: Colors.black,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -627,7 +685,7 @@ class _ScheduleItem extends StatelessWidget {
               label,
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: Colors.grey.shade600,
+                color: Colors.black54,
               ),
             ),
             Text(
@@ -635,7 +693,7 @@ class _ScheduleItem extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade900,
+                color: Colors.black,
               ),
             ),
           ],
@@ -657,14 +715,16 @@ class _SubRouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       margin: EdgeInsets.fromLTRB(20, 0, 20, isLast ? 16 : 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppPalette.leaf.withOpacity(0.2),
+          color: colors.outlineVariant,
           width: 1.5,
         ),
       ),
@@ -680,7 +740,7 @@ class _SubRouteCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppPalette.leaf,
+                  color: colors.primary,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -699,7 +759,7 @@ class _SubRouteCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade900,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
@@ -714,15 +774,15 @@ class _SubRouteCard extends StatelessWidget {
                 Icon(
                   Icons.place_rounded,
                   size: 14,
-                  color: Colors.grey.shade600,
+                  color: colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'Via: ${subRoute['via']}',
+                    '${AppStrings.of(context, 'via')}: ${subRoute['via']}',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: Colors.grey.shade700,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -741,20 +801,21 @@ class _SubRouteCard extends StatelessWidget {
                 if (subRoute['firstBus'] != null)
                   _SubRouteScheduleItem(
                     icon: Icons.schedule_rounded,
-                    label: 'First',
+                    label: AppStrings.of(context, 'first'),
                     value: subRoute['firstBus'],
                   ),
                 if (subRoute['lastBus'] != null)
                   _SubRouteScheduleItem(
                     icon: Icons.schedule_rounded,
-                    label: 'Last',
+                    label: AppStrings.of(context, 'last'),
                     value: subRoute['lastBus'],
                   ),
                 if (subRoute['frequencyMin'] != null)
                   _SubRouteScheduleItem(
                     icon: Icons.timer_rounded,
-                    label: 'Every',
-                    value: '${subRoute['frequencyMin']} min',
+                    label: AppStrings.of(context, 'every'),
+                    value:
+                        '${subRoute['frequencyMin']} ${AppStrings.of(context, 'minutes')}',
                   ),
               ],
             ),
@@ -779,16 +840,18 @@ class _SubRouteScheduleItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: Colors.grey.shade600),
+        Icon(icon, size: 14, color: colors.onSurfaceVariant),
         const SizedBox(width: 4),
         Text(
           '$label: ',
           style: GoogleFonts.poppins(
             fontSize: 11,
-            color: Colors.grey.shade600,
+            color: colors.onSurfaceVariant,
           ),
         ),
         Text(
@@ -796,7 +859,7 @@ class _SubRouteScheduleItem extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: Colors.grey.shade900,
+            color: colors.onSurface,
           ),
         ),
       ],

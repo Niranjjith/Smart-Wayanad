@@ -1,10 +1,21 @@
 import express from "express";
-import { getAllLocations, addLocation, getByType } from "../controllers/locationController.js";
+import {
+  addLocation,
+  deleteLocation,
+  getAdminLocations,
+  getAllLocations,
+  getByType,
+  updateLocation,
+} from "../controllers/locationController.js";
+import { requireAdmin } from "../middleware/adminMiddleware.js";
 
 const router = express.Router();
 
 router.get("/", getAllLocations);
-router.post("/", addLocation);
-router.get("/:type", getByType); // e.g. /api/location/hospital
+router.get("/admin", requireAdmin, getAdminLocations);
+router.post("/", requireAdmin, addLocation);
+router.put("/:id", requireAdmin, updateLocation);
+router.delete("/:id", requireAdmin, deleteLocation);
+router.get("/:type", getByType);
 
 export default router;

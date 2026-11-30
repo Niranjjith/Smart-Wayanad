@@ -110,12 +110,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Select Image Source', style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
+        title: Text('Select Image Source',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_rounded, color: AppPalette.leaf),
+              leading: const Icon(Icons.photo_library_rounded,
+                  color: AppPalette.leaf),
               title: Text('Gallery', style: GoogleFonts.poppins()),
               onTap: () {
                 Navigator.pop(context);
@@ -123,7 +125,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.camera_alt_rounded, color: AppPalette.leaf),
+              leading:
+                  const Icon(Icons.camera_alt_rounded, color: AppPalette.leaf),
               title: Text('Camera', style: GoogleFonts.poppins()),
               onTap: () {
                 Navigator.pop(context);
@@ -143,7 +146,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_passwordController.text.isNotEmpty) {
       if (_passwordController.text.length < 6) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password must be at least 6 characters')),
+          const SnackBar(
+              content: Text('Password must be at least 6 characters')),
         );
         return;
       }
@@ -159,7 +163,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     try {
       String? profilePhotoBase64;
-      
+
       // Convert image to base64 if new image is selected
       if (_profileImage != null) {
         profilePhotoBase64 = await _imageToBase64(_profileImage!);
@@ -172,8 +176,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final result = await ApiService.updateProfile(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
-        phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
-        password: _passwordController.text.trim().isEmpty ? null : _passwordController.text.trim(),
+        phone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
+        password: _passwordController.text.trim().isEmpty
+            ? null
+            : _passwordController.text.trim(),
         profilePhoto: profilePhotoBase64,
       );
 
@@ -181,22 +189,26 @@ class _EditProfilePageState extends State<EditProfilePage> {
         // Ensure we have a complete user object
         final updatedUser = Map<String, dynamic>.from(result);
         // Preserve existing fields if not updated
-        updatedUser['name'] = updatedUser['name'] ?? _nameController.text.trim();
-        updatedUser['email'] = updatedUser['email'] ?? _emailController.text.trim();
-        updatedUser['phone'] = updatedUser['phone'] ?? _phoneController.text.trim();
+        updatedUser['name'] =
+            updatedUser['name'] ?? _nameController.text.trim();
+        updatedUser['email'] =
+            updatedUser['email'] ?? _emailController.text.trim();
+        updatedUser['phone'] =
+            updatedUser['phone'] ?? _phoneController.text.trim();
         if (profilePhotoBase64 != null) {
           updatedUser['profilePhoto'] = profilePhotoBase64;
         }
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text('Profile updated successfully! 🎉'),
             backgroundColor: AppPalette.leaf,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
-        
+
         // Return updated user data
         Navigator.pop(context, updatedUser);
       } else {
@@ -224,8 +236,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       return _profileImage!.path;
     }
     if (_currentProfilePhoto != null && _currentProfilePhoto!.isNotEmpty) {
-      final baseUrl = (Platform.isWindows || Platform.isMacOS) 
-          ? "http://localhost:5000" 
+      final baseUrl = (Platform.isWindows || Platform.isMacOS)
+          ? "http://localhost:5000"
           : "http://192.168.1.2:5000";
       if (_currentProfilePhoto!.startsWith('http')) {
         return _currentProfilePhoto!;
@@ -238,17 +250,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     final profileImageUrl = _getProfileImageUrl();
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           'Edit Profile',
           style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
         ),
         elevation: 0,
-        backgroundColor: AppPalette.pine,
-        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -288,7 +299,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                 ? Image.network(
                                     profileImageUrl,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => Container(
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
                                       color: AppPalette.leaf,
                                       child: Center(
                                         child: Text(
@@ -341,7 +354,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.camera_alt, color: Colors.white, size: 24),
+                        child: const Icon(Icons.camera_alt,
+                            color: Colors.white, size: 24),
                       ),
                     ),
                   ],
@@ -352,7 +366,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 'Tap to change photo',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: Colors.grey.shade600,
+                  color: colors.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -361,51 +375,58 @@ class _EditProfilePageState extends State<EditProfilePage> {
               // Name Field
               TextFormField(
                 controller: _nameController,
-                style: GoogleFonts.poppins(color: Colors.grey.shade900),
+                style: GoogleFonts.poppins(color: colors.onSurface),
                 decoration: InputDecoration(
                   labelText: 'Full Name',
-                  labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
-                  prefixIcon: const Icon(Icons.person_rounded, color: AppPalette.leaf),
+                  labelStyle:
+                      GoogleFonts.poppins(color: colors.onSurfaceVariant),
+                  prefixIcon:
+                      const Icon(Icons.person_rounded, color: AppPalette.leaf),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colors.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppPalette.leaf, width: 2),
+                    borderSide:
+                        const BorderSide(color: AppPalette.leaf, width: 2),
                   ),
                 ),
-                validator: (val) => val?.isEmpty ?? true ? 'Name is required' : null,
+                validator: (val) =>
+                    val?.isEmpty ?? true ? 'Name is required' : null,
               ),
               const SizedBox(height: 16),
 
               // Email Field
               TextFormField(
                 controller: _emailController,
-                style: GoogleFonts.poppins(color: Colors.grey.shade900),
+                style: GoogleFonts.poppins(color: colors.onSurface),
                 decoration: InputDecoration(
                   labelText: 'Email',
-                  labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
-                  prefixIcon: const Icon(Icons.email_rounded, color: AppPalette.leaf),
+                  labelStyle:
+                      GoogleFonts.poppins(color: colors.onSurfaceVariant),
+                  prefixIcon:
+                      const Icon(Icons.email_rounded, color: AppPalette.leaf),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colors.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppPalette.leaf, width: 2),
+                    borderSide:
+                        const BorderSide(color: AppPalette.leaf, width: 2),
                   ),
                 ),
                 keyboardType: TextInputType.emailAddress,
@@ -420,24 +441,27 @@ class _EditProfilePageState extends State<EditProfilePage> {
               // Phone Field
               TextFormField(
                 controller: _phoneController,
-                style: GoogleFonts.poppins(color: Colors.grey.shade900),
+                style: GoogleFonts.poppins(color: colors.onSurface),
                 decoration: InputDecoration(
                   labelText: 'Phone Number (Optional)',
-                  labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
-                  prefixIcon: const Icon(Icons.phone_rounded, color: AppPalette.leaf),
+                  labelStyle:
+                      GoogleFonts.poppins(color: colors.onSurfaceVariant),
+                  prefixIcon:
+                      const Icon(Icons.phone_rounded, color: AppPalette.leaf),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colors.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
+                    borderSide: BorderSide(color: colors.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppPalette.leaf, width: 2),
+                    borderSide:
+                        const BorderSide(color: AppPalette.leaf, width: 2),
                   ),
                 ),
                 keyboardType: TextInputType.phone,
@@ -448,9 +472,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: colors.outlineVariant),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,38 +484,44 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Colors.grey.shade900,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: !_showPassword,
-                      style: GoogleFonts.poppins(color: Colors.grey.shade900),
+                      style: GoogleFonts.poppins(color: colors.onSurface),
                       decoration: InputDecoration(
                         labelText: 'New Password',
-                        labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
-                        prefixIcon: const Icon(Icons.lock_rounded, color: AppPalette.leaf),
+                        labelStyle:
+                            GoogleFonts.poppins(color: colors.onSurfaceVariant),
+                        prefixIcon: const Icon(Icons.lock_rounded,
+                            color: AppPalette.leaf),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _showPassword ? Icons.visibility_off : Icons.visibility,
-                            color: Colors.grey.shade600,
+                            _showPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: colors.onSurfaceVariant,
                           ),
-                          onPressed: () => setState(() => _showPassword = !_showPassword),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
                         ),
                         filled: true,
-                        fillColor: Colors.grey.shade50,
+                        fillColor: colors.surfaceContainerHighest,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: colors.outlineVariant),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: colors.outlineVariant),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppPalette.leaf, width: 2),
+                          borderSide: const BorderSide(
+                              color: AppPalette.leaf, width: 2),
                         ),
                       ),
                     ),
@@ -499,31 +529,37 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     TextFormField(
                       controller: _confirmPasswordController,
                       obscureText: !_showConfirmPassword,
-                      style: GoogleFonts.poppins(color: Colors.grey.shade900),
+                      style: GoogleFonts.poppins(color: colors.onSurface),
                       decoration: InputDecoration(
                         labelText: 'Confirm Password',
-                        labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
-                        prefixIcon: const Icon(Icons.lock_rounded, color: AppPalette.leaf),
+                        labelStyle:
+                            GoogleFonts.poppins(color: colors.onSurfaceVariant),
+                        prefixIcon: const Icon(Icons.lock_rounded,
+                            color: AppPalette.leaf),
                         suffixIcon: IconButton(
                           icon: Icon(
-                            _showConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                            color: Colors.grey.shade600,
+                            _showConfirmPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: colors.onSurfaceVariant,
                           ),
-                          onPressed: () => setState(() => _showConfirmPassword = !_showConfirmPassword),
+                          onPressed: () => setState(() =>
+                              _showConfirmPassword = !_showConfirmPassword),
                         ),
                         filled: true,
-                        fillColor: Colors.grey.shade50,
+                        fillColor: colors.surfaceContainerHighest,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: colors.outlineVariant),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: colors.outlineVariant),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppPalette.leaf, width: 2),
+                          borderSide: const BorderSide(
+                              color: AppPalette.leaf, width: 2),
                         ),
                       ),
                     ),

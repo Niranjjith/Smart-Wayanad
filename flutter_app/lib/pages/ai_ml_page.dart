@@ -30,23 +30,24 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-    
+
     _rotationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 10),
     )..repeat();
-    
+
     loadData();
     setupSocket();
     // Auto-refresh every 30 seconds
-    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => loadData());
+    _refreshTimer =
+        Timer.periodic(const Duration(seconds: 30), (_) => loadData());
   }
 
   void setupSocket() {
     try {
       // Use the same base URL logic as API service
-      final baseUrl = (Platform.isWindows || Platform.isMacOS) 
-          ? 'http://localhost:5000' 
+      final baseUrl = (Platform.isWindows || Platform.isMacOS)
+          ? 'http://localhost:5000'
           : 'http://192.168.1.2:5000';
       _socket = IO.io(baseUrl, <String, dynamic>{
         'transports': ['websocket'],
@@ -69,7 +70,8 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
                   ...?_predictions?['predictions'],
                   'riskLevel': data['riskLevel'],
                 },
-                'totalAlerts': data['totalAlerts'] ?? _predictions?['totalAlerts'],
+                'totalAlerts':
+                    data['totalAlerts'] ?? _predictions?['totalAlerts'],
               };
             }
           });
@@ -105,7 +107,7 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
         ApiService.getAlertPredictions(),
         ApiService.detectAnomalies(),
       ]);
-      
+
       if (mounted) {
         setState(() {
           _predictions = predictions;
@@ -139,7 +141,7 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           // Premium App Bar
@@ -200,7 +202,8 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
                                   Text(
                                     'Real-time predictions & analytics',
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -209,7 +212,8 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                              icon: const Icon(Icons.refresh_rounded,
+                                  color: Colors.white),
                               onPressed: loadData,
                             ),
                           ],
@@ -239,8 +243,11 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
                   // Risk Assessment Card
                   if (_predictions != null) ...[
                     _RiskCard(
-                      riskLevel: _predictions!['predictions']?['riskLevel'] ?? 'normal',
-                      expectedAlerts: _predictions!['predictions']?['expectedAlertsToday'] ?? 0,
+                      riskLevel: _predictions!['predictions']?['riskLevel'] ??
+                          'normal',
+                      expectedAlerts: _predictions!['predictions']
+                              ?['expectedAlertsToday'] ??
+                          0,
                       totalAlerts: _predictions!['totalAlerts'] ?? 0,
                       pulseController: _pulseController,
                     ),
@@ -271,7 +278,8 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    ...(_predictions!['highRiskAreas'] as List).map((area) => _RiskAreaCard(area: area)),
+                    ...(_predictions!['highRiskAreas'] as List)
+                        .map((area) => _RiskAreaCard(area: area)),
                   ],
                 ]),
               ),
@@ -298,10 +306,11 @@ class _RiskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final riskColor = {
-      'high': Colors.red,
-      'medium': Colors.orange,
-      'low': Colors.blue,
-    }[riskLevel] ?? Colors.green;
+          'high': Colors.red,
+          'medium': Colors.orange,
+          'low': Colors.blue,
+        }[riskLevel] ??
+        Colors.green;
 
     return AnimatedBuilder(
       animation: pulseController,
@@ -320,7 +329,8 @@ class _RiskCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: riskColor.withValues(alpha: 0.4 + pulseController.value * 0.2),
+                color: riskColor.withValues(
+                    alpha: 0.4 + pulseController.value * 0.2),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -331,7 +341,8 @@ class _RiskCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.psychology_rounded, color: Colors.white, size: 32),
+                  const Icon(Icons.psychology_rounded,
+                      color: Colors.white, size: 32),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -451,7 +462,8 @@ class _PredictionsCard extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.trending_up_rounded, color: Colors.white, size: 24),
+                child: const Icon(Icons.trending_up_rounded,
+                    color: Colors.white, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -483,7 +495,8 @@ class _PredictionsCard extends StatelessWidget {
               children: peakHours.map((hour) {
                 final isNext = hour == nextPeak;
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     color: isNext ? AppPalette.leaf : Colors.grey.shade100,
                     borderRadius: BorderRadius.circular(20),
@@ -568,7 +581,8 @@ class _AnomaliesCard extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.warning_rounded, color: Colors.white, size: 24),
+                child: const Icon(Icons.warning_rounded,
+                    color: Colors.white, size: 24),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -582,7 +596,8 @@ class _AnomaliesCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: anomalyList.isEmpty ? Colors.green : Colors.red,
                   borderRadius: BorderRadius.circular(20),
@@ -601,18 +616,28 @@ class _AnomaliesCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: (riskAssessment['level'] == 'high' ? Colors.red : Colors.green).shade50,
+              color: (riskAssessment['level'] == 'high'
+                      ? Colors.red
+                      : Colors.green)
+                  .shade50,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: (riskAssessment['level'] == 'high' ? Colors.red : Colors.green).shade200,
+                color: (riskAssessment['level'] == 'high'
+                        ? Colors.red
+                        : Colors.green)
+                    .shade200,
                 width: 2,
               ),
             ),
             child: Row(
               children: [
                 Icon(
-                  riskAssessment['level'] == 'high' ? Icons.error_rounded : Icons.check_circle_rounded,
-                  color: riskAssessment['level'] == 'high' ? Colors.red : Colors.green,
+                  riskAssessment['level'] == 'high'
+                      ? Icons.error_rounded
+                      : Icons.check_circle_rounded,
+                  color: riskAssessment['level'] == 'high'
+                      ? Colors.red
+                      : Colors.green,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -676,10 +701,11 @@ class _RiskAreaCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final riskLevel = area['riskLevel'] ?? 'low';
     final riskColor = {
-      'high': Colors.red,
-      'medium': Colors.orange,
-      'low': Colors.blue,
-    }[riskLevel] ?? Colors.grey;
+          'high': Colors.red,
+          'medium': Colors.orange,
+          'low': Colors.blue,
+        }[riskLevel] ??
+        Colors.grey;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -750,4 +776,3 @@ class _RiskAreaCard extends StatelessWidget {
     );
   }
 }
-

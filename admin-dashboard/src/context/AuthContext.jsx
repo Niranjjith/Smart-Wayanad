@@ -1,8 +1,7 @@
 // src/context/AuthContext.jsx
 import { createContext, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
-import { API_BASE_URL } from "../services/api.js";
+import API from "../services/api.js";
 
 const AuthContext = createContext();
 
@@ -15,23 +14,21 @@ function AuthProvider({ children }) {
   const login = async (email, password) => {
     setLoading(true);
     try {
-      const res = await axios.post(`${API_BASE_URL}/auth/login`, {
-        email,
+      const res = await API.post("/admin/login", {
+        username: email,
         password,
       });
 
       if (res.status === 200 && res.data) {
-        // Store user data and token
         const userData = {
-          _id: res.data._id,
-          name: res.data.name || "Admin",
-          email: res.data.email,
+          _id: res.data.id,
+          name: res.data.username || "Admin",
+          email: res.data.username,
           token: res.data.token,
         };
         
         setUser(userData);
         
-        // Store token if provided
         if (res.data.token) {
           localStorage.setItem("token", res.data.token);
         }

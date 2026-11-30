@@ -4,6 +4,30 @@ import BusRoute from "../models/BusRoute.js";
 import Location from "../models/Location.js";
 import User from "../models/User.js";
 
+const buildBusRouteFilter = (operator) => {
+  const filter = { isActive: true };
+  if (!["ksrtc", "private", "other"].includes(operator)) return filter;
+  if (operator === "ksrtc") {
+    return {
+      ...filter,
+      $or: [
+        { operator: "ksrtc" },
+        { operator: { $exists: false }, routeNo: /^KSRTC/i },
+      ],
+    };
+  }
+  if (operator === "private") {
+    return {
+      ...filter,
+      $or: [
+        { operator: "private" },
+        { operator: { $exists: false }, routeNo: { $not: /^KSRTC/i } },
+      ],
+    };
+  }
+  return { ...filter, operator };
+};
+
 // 📊 Predictive Analytics for Alerts
 export const getAlertPredictions = async (req, res) => {
   try {
@@ -70,12 +94,13 @@ export const getAlertPredictions = async (req, res) => {
 // 🧠 Advanced Smart Route Search & Recommendations
 export const getSmartRouteRecommendations = async (req, res) => {
   try {
-    const { origin, destination, query, time } = req.query;
+    const { origin, destination, query, time, operator } = req.query;
     
     // If query is provided, search by query string (e.g., "routes to kalpetta")
     if (query) {
       const searchQuery = query.toLowerCase();
-      const routes = await BusRoute.find({ isActive: true });
+      const routeFilter = buildBusRouteFilter(operator);
+      const routes = await BusRoute.find(routeFilter);
       
       // Advanced search: match in origin, destination, routeNo, description, alternativeNames
       const matchedRoutes = routes
@@ -115,6 +140,7 @@ export const getSmartRouteRecommendations = async (req, res) => {
         .sort((a, b) => b.matchScore - a.matchScore)
         .map((item) => ({
           routeNo: item.route.routeNo,
+          operator: item.route.operator || "other",
           origin: item.route.origin,
           destination: item.route.destination,
           firstBus: item.route.firstBus,
@@ -157,7 +183,8 @@ export const getSmartRouteRecommendations = async (req, res) => {
     }
     
     // Get all routes
-    const routes = await BusRoute.find({ isActive: true });
+    const routeFilter = buildBusRouteFilter(operator);
+    const routes = await BusRoute.find(routeFilter);
     
     // Advanced ML-based matching algorithm with road status consideration
     const recommendations = routes
@@ -196,6 +223,7 @@ export const getSmartRouteRecommendations = async (req, res) => {
       .sort((a, b) => b.score - a.score)
       .map((item) => ({
         routeNo: item.route.routeNo,
+        operator: item.route.operator || "other",
         origin: item.route.origin,
         destination: item.route.destination,
         firstBus: item.route.firstBus,

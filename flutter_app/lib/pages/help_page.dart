@@ -33,12 +33,12 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(seconds: 1),
     )..repeat(reverse: true);
-    
+
     _shakeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-    
+
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
@@ -56,16 +56,18 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
   /// 📍 Get user location automatically
   Future<void> _getLocation() async {
     setState(() => _gettingLocation = true);
-    
+
     final allowed = await LocationService.ensurePermission();
     if (!allowed) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text("Please enable location permissions in settings."),
+            content:
+                const Text("Please enable location permissions in settings."),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
       }
@@ -83,10 +85,12 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("✅ Location captured: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)}"),
+          content: Text(
+              "✅ Location captured: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)}"),
           backgroundColor: AppPalette.leaf,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       );
     } else {
@@ -132,14 +136,16 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
       if (success && mounted) {
         // Start live location sharing
         _startLiveLocationSharing();
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text("✅ Emergency alert sent! Live location sharing active."),
+            content: const Text(
+                "✅ Emergency alert sent! Live location sharing active."),
             backgroundColor: AppPalette.leaf,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 3),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
         _messageController.clear();
@@ -172,8 +178,9 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
   /// 📍 Start live location sharing (updates every 30 seconds)
   void _startLiveLocationSharing() {
     setState(() => _sharingLiveLocation = true);
-    
-    _locationUpdateTimer = Timer.periodic(const Duration(seconds: 30), (timer) async {
+
+    _locationUpdateTimer =
+        Timer.periodic(const Duration(seconds: 30), (timer) async {
       try {
         final pos = await LocationService.currentPosition();
         if (pos != null && mounted) {
@@ -181,7 +188,7 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
             _lat = pos.latitude;
             _lng = pos.longitude;
           });
-          
+
           // Send location update to backend
           await ApiService.updateLiveLocation(
             lat: _lat!,
@@ -203,8 +210,10 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           // Premium App Bar
@@ -266,7 +275,8 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                                   Text(
                                     'Get immediate help',
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -317,7 +327,7 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                             "Your location and message will be sent to emergency services immediately.",
                             style: GoogleFonts.poppins(
                               fontSize: 14,
-                              color: Colors.grey.shade800,
+                              color: colors.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -333,13 +343,13 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.grey.shade900,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
@@ -354,7 +364,7 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                       decoration: InputDecoration(
                         hintText: "Enter details about your emergency...",
                         hintStyle: GoogleFonts.poppins(
-                          color: Colors.grey.shade400,
+                          color: colors.onSurfaceVariant,
                         ),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.all(20),
@@ -374,7 +384,9 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: _lat != null ? Colors.green.shade50 : Colors.grey.shade100,
+                      color: _lat != null
+                          ? Colors.green.shade50
+                          : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: _lat != null
@@ -386,7 +398,9 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                     child: Row(
                       children: [
                         Icon(
-                          _lat != null ? Icons.check_circle : Icons.location_off,
+                          _lat != null
+                              ? Icons.check_circle
+                              : Icons.location_off,
                           color: _lat != null ? Colors.green : Colors.grey,
                           size: 28,
                         ),
@@ -396,7 +410,9 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _lat != null ? "Location Captured" : "Location Not Set",
+                                _lat != null
+                                    ? "Location Captured"
+                                    : "Location Not Set",
                                 style: GoogleFonts.poppins(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -422,7 +438,8 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                             icon: const Icon(Icons.my_location_rounded),
                             label: Text(
                               _lat != null ? "Update" : "Get Location",
-                              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                              style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600),
                             ),
                           ),
                         if (_gettingLocation)
@@ -516,7 +533,8 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.phone_rounded, color: Colors.blue.shade700),
+                            Icon(Icons.phone_rounded,
+                                color: Colors.blue.shade700),
                             const SizedBox(width: 8),
                             Text(
                               "Emergency Contacts",

@@ -47,7 +47,8 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
     if (Platform.isWindows || Platform.isLinux) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Voice recording is not available on Windows/Linux. Please use the SOS feature for text-based reporting.'),
+          content: Text(
+              'Voice recording is not available on Windows/Linux. Please use the SOS feature for text-based reporting.'),
           duration: const Duration(seconds: 3),
           backgroundColor: Colors.orange,
         ),
@@ -96,7 +97,8 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
     if (Platform.isWindows || Platform.isLinux) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Voice reporting is not available on Windows/Linux. Please use the SOS feature for text-based reporting.'),
+          content: Text(
+              'Voice reporting is not available on Windows/Linux. Please use the SOS feature for text-based reporting.'),
           duration: const Duration(seconds: 3),
         ),
       );
@@ -136,7 +138,7 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
     final isUnsupported = Platform.isWindows || Platform.isLinux;
 
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           'Voice Report',
@@ -165,7 +167,8 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
                       ),
                       child: Column(
                         children: [
-                          Icon(Icons.info_rounded, color: Colors.orange, size: 48),
+                          Icon(Icons.info_rounded,
+                              color: Colors.orange, size: 48),
                           const SizedBox(height: 12),
                           Text(
                             'Voice Recording Not Available',
@@ -207,7 +210,9 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
                             : [],
                       ),
                       child: Icon(
-                        _isRecording ? Icons.mic_rounded : Icons.mic_none_rounded,
+                        _isRecording
+                            ? Icons.mic_rounded
+                            : Icons.mic_none_rounded,
                         size: 80,
                         color: Colors.white,
                       ),
@@ -237,7 +242,8 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.check_circle_rounded, color: AppPalette.leaf),
+                          Icon(Icons.check_circle_rounded,
+                              color: AppPalette.leaf),
                           const SizedBox(width: 8),
                           Text(
                             'Recording saved',
@@ -325,14 +331,18 @@ class _VoiceReportPageState extends State<VoiceReportPage> {
                         Icon(
                           isUnsupported
                               ? Icons.arrow_back_rounded
-                              : (_isRecording ? Icons.stop_rounded : Icons.mic_rounded),
+                              : (_isRecording
+                                  ? Icons.stop_rounded
+                                  : Icons.mic_rounded),
                           color: Colors.white,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           isUnsupported
                               ? 'Go to SOS Feature'
-                              : (_isRecording ? 'Stop Recording' : 'Start Recording'),
+                              : (_isRecording
+                                  ? 'Stop Recording'
+                                  : 'Start Recording'),
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontSize: 16,

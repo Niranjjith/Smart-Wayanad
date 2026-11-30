@@ -19,6 +19,8 @@ import chatbotRoutes from "./routes/chatbotRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import climateRoutes from "./routes/climateRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import wasteRoutes from "./routes/wasteRoutes.js";
+import lostFoundRoutes from "./routes/lostFoundRoutes.js";
 
 import { ensureAdmin } from "./utils/seedAdmin.js";
 import seedDemoDataIfNeeded from "./utils/seedDemoData.js";
@@ -46,6 +48,8 @@ app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/climate", climateRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/waste", wasteRoutes);
+app.use("/api/lost-found", lostFoundRoutes);
 
 // Bootstrap DB + Admin
 export async function bootstrap() {

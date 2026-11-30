@@ -9,6 +9,7 @@ import SendAlert from "./pages/SendAlert.jsx";
 import Analytics from "./pages/Analytics.jsx";
 import AIMLFeatures from "./pages/AIMLFeatures.jsx";
 import Settings from "./pages/Settings.jsx";
+import CommunityServices from "./pages/CommunityServices.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ToastContainer } from "react-toastify";
@@ -101,6 +102,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <Settings />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/community"
+            element={
+              <ProtectedRoute>
+                <CommunityServices />
               </ProtectedRoute>
             }
           />

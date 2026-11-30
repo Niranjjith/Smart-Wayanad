@@ -32,13 +32,14 @@ export const getBusRouteById = async (req, res) => {
 // 🟢 Add new route
 export const addBusRoute = async (req, res) => {
   try {
-    const { routeNo, origin, destination, firstBus, lastBus, frequencyMin, description, subRoutes } = req.body;
+    const { routeNo, operator, origin, destination, firstBus, lastBus, frequencyMin, description, subRoutes } = req.body;
 
     if (!routeNo || !origin || !destination)
       return res.status(400).json({ message: "Route No, Origin, Destination required" });
 
     const route = await BusRoute.create({
       routeNo,
+      operator: operator || (routeNo.toUpperCase().startsWith("KSRTC") ? "ksrtc" : "private"),
       origin,
       destination,
       firstBus,

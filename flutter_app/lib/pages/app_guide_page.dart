@@ -8,7 +8,7 @@ class AppGuidePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -65,7 +65,8 @@ class AppGuidePage extends StatelessWidget {
                                   Text(
                                     'Complete guide to using Smart Wayanad',
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -101,7 +102,7 @@ class AppGuidePage extends StatelessWidget {
                       _GuideItem(
                         title: 'Home Screen',
                         description:
-                            'The home screen provides quick access to all features. Use the bottom navigation to switch between Home, SOS, and Profile.',
+                            'The home screen provides quick access to all features. Use the bottom navigation to switch between Home and Profile; SOS is available at the top-right of Home.',
                       ),
                       _GuideItem(
                         title: 'Feature Cards',
@@ -119,7 +120,7 @@ class AppGuidePage extends StatelessWidget {
                       _GuideItem(
                         title: 'How to Use SOS',
                         description:
-                            'Tap the red SOS button in the bottom navigation. Your location will be automatically shared with emergency services.',
+                            'Tap the red SOS button at the top-right of Home. Your location will be automatically shared with emergency services.',
                       ),
                       _GuideItem(
                         title: 'Live Location Sharing',
@@ -249,7 +250,7 @@ class AppGuidePage extends StatelessWidget {
                       _GuideItem(
                         title: 'Settings',
                         description:
-                            'Toggle dark mode, notifications, and language preferences.',
+                            'Manage notifications and choose English or Malayalam. Your language preference syncs to your account.',
                       ),
                     ],
                   ),
@@ -262,7 +263,7 @@ class AppGuidePage extends StatelessWidget {
                       _GuideItem(
                         title: 'Quick Access',
                         description:
-                            'Use the bottom navigation for quick access to Home, SOS, and Profile.',
+                            'Use the bottom navigation for Home and Profile. Tap SOS at the top-right of Home for emergency help.',
                       ),
                       _GuideItem(
                         title: 'Search Features',
@@ -431,6 +432,3 @@ class _GuideItem {
 
   _GuideItem({required this.title, required this.description});
 }
-
-
-

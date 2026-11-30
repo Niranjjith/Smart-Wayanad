@@ -16,11 +16,15 @@ import chatRoutes from "./src/routes/chatRoutes.js";
 import climateRoutes from "./src/routes/climateRoutes.js";
 import chatbotRoutes from "./src/routes/chatbotRoutes.js";
 import analyticsRoutes from "./src/routes/analyticsRoutes.js";
+import adminRoutes from "./src/routes/adminRoutes.js";
+import wasteRoutes from "./src/routes/wasteRoutes.js";
+import lostFoundRoutes from "./src/routes/lostFoundRoutes.js";
 
 // 🟢 ADD THIS — Help Alerts Route
 import alertRoutes from "./src/routes/alertRoutes.js";
 
 import User from "./src/models/User.js";
+import { ensureAdmin } from "./src/utils/seedAdmin.js";
 import seedDemoDataIfNeeded from "./src/utils/seedDemoData.js";
 
 dotenv.config();
@@ -53,6 +57,7 @@ app.use(
 
 // MongoDB + optional demo data for admin Chatbot / AI-ML pages
 connectDB().then(async () => {
+  await ensureAdmin();
   try {
     await seedDemoDataIfNeeded();
   } catch (e) {
@@ -90,6 +95,7 @@ createAdminIfMissing();
 // Register API Routes
 // ------------------------------------
 app.use("/api/users", userRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/bus", busRoutes);
 app.use("/api/location", locationRoutes);
@@ -100,6 +106,8 @@ app.use("/api/analytics", analyticsRoutes);
 
 // 🟢 FIX — Register Help Alerts Route
 app.use("/api/help", alertRoutes);
+app.use("/api/waste", wasteRoutes);
+app.use("/api/lost-found", lostFoundRoutes);
 
 // Root
 app.get("/", (req, res) =>

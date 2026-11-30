@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/branding.dart';
+import '../services/app_language.dart';
 import '../services/api_service.dart';
-import 'dart:math' as math;
 
 class SmartRoutePage extends StatefulWidget {
   const SmartRoutePage({super.key});
@@ -21,13 +21,14 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
   int _totalRoutes = 0;
   int _totalRoutesInSystem = 0;
   bool _useQuerySearch = true; // Toggle between query and origin-destination
+  String _selectedOperator = "all";
 
   Future<void> _searchRoutes() async {
     if (_useQuerySearch) {
       if (_queryController.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text("Please enter a search query"),
+            content: Text(AppStrings.of(context, 'searchPrompt')),
             backgroundColor: Colors.orange,
           ),
         );
@@ -38,7 +39,7 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
           _destinationController.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text("Please enter both origin and destination"),
+            content: Text(AppStrings.of(context, 'originDestinationPrompt')),
             backgroundColor: Colors.orange,
           ),
         );
@@ -50,10 +51,12 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
     try {
       final data = await ApiService.getRouteRecommendations(
         origin: _useQuerySearch ? null : _originController.text.trim(),
-        destination: _useQuerySearch ? null : _destinationController.text.trim(),
+        destination:
+            _useQuerySearch ? null : _destinationController.text.trim(),
         query: _useQuerySearch ? _queryController.text.trim() : null,
+        operator: _selectedOperator == "all" ? null : _selectedOperator,
       );
-      
+
       if (data != null && mounted) {
         setState(() {
           _recommendations = data['recommendations'] ?? [];
@@ -61,11 +64,11 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
           _totalRoutes = data['totalRoutes'] ?? data['totalMatches'] ?? 0;
           _totalRoutesInSystem = data['totalRoutesInSystem'] ?? 0;
         });
-        
+
         if (_recommendations.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text("No routes found. Try different search terms."),
+              content: Text(AppStrings.of(context, 'noSearchResults')),
             ),
           );
         }
@@ -114,17 +117,17 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
   String _getRoadStatusLabel(String status) {
     switch (status) {
       case 'normal':
-        return 'Normal';
+        return AppStrings.current('normal');
       case 'slow':
-        return 'Slow Traffic';
+        return AppStrings.current('slowTraffic');
       case 'maintenance':
-        return 'Maintenance';
+        return AppStrings.current('maintenance');
       case 'under_construction':
-        return 'Under Construction';
+        return AppStrings.current('underConstruction');
       case 'blocked':
-        return 'Blocked';
+        return AppStrings.current('blocked');
       default:
-        return 'Unknown';
+        return AppStrings.current('unknown');
     }
   }
 
@@ -147,8 +150,10 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AppPalette.screenBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -196,7 +201,7 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Smart Route Finder',
+                                    AppStrings.of(context, 'smartRouteFinder'),
                                     style: GoogleFonts.poppins(
                                       color: Colors.white,
                                       fontSize: 28,
@@ -206,9 +211,11 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'AI-powered route search & recommendations',
+                                    AppStrings.of(
+                                        context, 'routeSearchSubtitle'),
                                     style: GoogleFonts.poppins(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -259,11 +266,11 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                               ),
                               child: Center(
                                 child: Text(
-                                  "Search Query",
+                                  AppStrings.of(context, 'searchQuery'),
                                   style: GoogleFonts.poppins(
                                     color: _useQuerySearch
                                         ? Colors.white
-                                        : Colors.grey.shade600,
+                                        : colors.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -274,7 +281,8 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                         ),
                         Expanded(
                           child: GestureDetector(
-                            onTap: () => setState(() => _useQuerySearch = false),
+                            onTap: () =>
+                                setState(() => _useQuerySearch = false),
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
@@ -285,11 +293,11 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                               ),
                               child: Center(
                                 child: Text(
-                                  "Origin-Destination",
+                                  AppStrings.of(context, 'originDestination'),
                                   style: GoogleFonts.poppins(
                                     color: !_useQuerySearch
                                         ? Colors.white
-                                        : Colors.grey.shade600,
+                                        : colors.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
@@ -302,12 +310,54 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      AppStrings.of(context, 'operator'),
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'all')),
+                        selected: _selectedOperator == "all",
+                        onSelected: (_) =>
+                            setState(() => _selectedOperator = "all"),
+                        selectedColor: colors.primaryContainer,
+                        labelStyle: TextStyle(color: colors.onSurface),
+                      ),
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'ksrtc')),
+                        selected: _selectedOperator == "ksrtc",
+                        onSelected: (_) =>
+                            setState(() => _selectedOperator = "ksrtc"),
+                        selectedColor: colors.primaryContainer,
+                        labelStyle: TextStyle(color: colors.onSurface),
+                      ),
+                      ChoiceChip(
+                        label: Text(AppStrings.of(context, 'private')),
+                        selected: _selectedOperator == "private",
+                        onSelected: (_) =>
+                            setState(() => _selectedOperator = "private"),
+                        selectedColor: colors.primaryContainer,
+                        labelStyle: TextStyle(color: colors.onSurface),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
                   // Search Form
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
@@ -323,13 +373,14 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                           TextField(
                             controller: _queryController,
                             decoration: InputDecoration(
-                              labelText: "Search routes (e.g., 'routes to Kalpetta', 'buses from Mananthavady')",
+                              labelText:
+                                  AppStrings.of(context, 'searchRouteExample'),
                               prefixIcon: const Icon(Icons.search_rounded),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: colors.surfaceContainerHighest,
                             ),
                             onSubmitted: (_) => _searchRoutes(),
                           ),
@@ -337,26 +388,26 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                           TextField(
                             controller: _originController,
                             decoration: InputDecoration(
-                              labelText: "From (Origin)",
+                              labelText: AppStrings.of(context, 'from'),
                               prefixIcon: const Icon(Icons.location_on_rounded),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: colors.surfaceContainerHighest,
                             ),
                           ),
                           const SizedBox(height: 16),
                           TextField(
                             controller: _destinationController,
                             decoration: InputDecoration(
-                              labelText: "To (Destination)",
+                              labelText: AppStrings.of(context, 'to'),
                               prefixIcon: const Icon(Icons.location_on_rounded),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade50,
+                              fillColor: colors.surfaceContainerHighest,
                             ),
                             onSubmitted: (_) => _searchRoutes(),
                           ),
@@ -375,7 +426,8 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF43E97B).withValues(alpha: 0.4),
+                                color: const Color(0xFF43E97B)
+                                    .withValues(alpha: 0.4),
                                 blurRadius: 15,
                                 offset: const Offset(0, 8),
                               ),
@@ -415,7 +467,7 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                       ],
                     ),
                   ),
-                  
+
                   // Statistics Card
                   if (_totalRoutes > 0 || _totalRoutesInSystem > 0) ...[
                     const SizedBox(height: 20),
@@ -457,7 +509,7 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                       ),
                     ),
                   ],
-                  
+
                   // Best Route Card
                   if (_bestRoute != null) ...[
                     const SizedBox(height: 20),
@@ -473,7 +525,8 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF43E97B).withValues(alpha: 0.4),
+                            color:
+                                const Color(0xFF43E97B).withValues(alpha: 0.4),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -499,7 +552,7 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  "Best Recommended Route",
+                                  AppStrings.of(context, 'bestRoute'),
                                   style: GoogleFonts.poppins(
                                     color: Colors.white,
                                     fontSize: 20,
@@ -521,19 +574,19 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                       ),
                     ),
                   ],
-                  
+
                   const SizedBox(height: 24),
-                  
+
                   // All Routes
                   if (_recommendations.isNotEmpty) ...[
                     Row(
                       children: [
                         Text(
-                          "All Available Routes",
+                          AppStrings.of(context, 'allAvailableRoutes'),
                           style: GoogleFonts.poppins(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
-                            color: Colors.grey.shade900,
+                            color: colors.onSurface,
                           ),
                         ),
                         const Spacer(),
@@ -543,11 +596,12 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF43E97B).withValues(alpha: 0.1),
+                            color:
+                                const Color(0xFF43E97B).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            "${_recommendations.length} routes",
+                            "${_recommendations.length} ${AppStrings.of(context, 'routesFound')}",
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -561,8 +615,8 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                     ..._recommendations.asMap().entries.map((entry) {
                       final index = entry.key;
                       final route = entry.value;
-                      final isBest = _bestRoute != null && 
-                                    route['routeNo'] == _bestRoute!['routeNo'];
+                      final isBest = _bestRoute != null &&
+                          route['routeNo'] == _bestRoute!['routeNo'];
                       return _RouteRecommendationCard(
                         route: route,
                         index: index + 1,
@@ -585,8 +639,8 @@ class _SmartRoutePageState extends State<SmartRoutePage> {
                           const SizedBox(height: 16),
                           Text(
                             _useQuerySearch
-                                ? "Search for routes in Wayanad\n(e.g., 'routes to Kalpetta', 'buses from Mananthavady')"
-                                : "Enter origin and destination to find routes",
+                                ? AppStrings.of(context, 'allRoutesInWayanad')
+                                : AppStrings.of(context, 'enterRouteEndpoints'),
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               color: Colors.grey.shade600,
@@ -647,6 +701,35 @@ class _StatItem extends StatelessWidget {
   }
 }
 
+class _OperatorBadge extends StatelessWidget {
+  final Map route;
+
+  const _OperatorBadge({required this.route});
+
+  @override
+  Widget build(BuildContext context) {
+    final routeNumber = (route['routeNo'] ?? '').toString().toLowerCase();
+    final operator = (route['operator'] ?? '').toString().toLowerCase();
+    final isKsrtc = operator == 'ksrtc' || routeNumber.startsWith('ksrtc');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        border: Border.all(color: Colors.black26),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        AppStrings.of(context, isKsrtc ? 'ksrtc' : 'private'),
+        style: GoogleFonts.poppins(
+          color: Colors.black,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _RouteInfoCard extends StatelessWidget {
   final Map route;
   final bool isBest;
@@ -664,15 +747,16 @@ class _RouteInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final roadStatus = route['roadStatus'] ?? 'normal';
     final statusColor = Color(int.parse(
       getRoadStatusColor(roadStatus).replaceFirst('#', '0xFF'),
     ));
-    
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -685,20 +769,22 @@ class _RouteInfoCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Route ${route['routeNo'] ?? '--'}",
+                      "${AppStrings.of(context, 'route')} ${route['routeNo'] ?? '--'}",
                       style: GoogleFonts.poppins(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.grey.shade900,
+                        color: colors.onSurface,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    _OperatorBadge(route: route),
                     const SizedBox(height: 8),
                     Row(
                       children: [
                         Icon(
                           Icons.location_on_rounded,
                           size: 16,
-                          color: Colors.grey.shade600,
+                          color: colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
@@ -706,7 +792,7 @@ class _RouteInfoCard extends StatelessWidget {
                             "${route['origin'] ?? '--'} → ${route['destination'] ?? '--'}",
                             style: GoogleFonts.poppins(
                               fontSize: 14,
-                              color: Colors.grey.shade700,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -739,7 +825,7 @@ class _RouteInfoCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Road Status: ${getRoadStatusLabel(roadStatus)}",
+                        "${AppStrings.of(context, 'roadStatus')}: ${getRoadStatusLabel(roadStatus)}",
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -777,22 +863,24 @@ class _RouteInfoCard extends StatelessWidget {
                 if (route['firstBus'] != null)
                   _DetailChip(
                     icon: Icons.schedule_rounded,
-                    label: "First Bus",
+                    label: AppStrings.of(context, 'firstBus'),
                     value: route['firstBus'],
                   ),
                 if (route['lastBus'] != null)
                   _DetailChip(
                     icon: Icons.schedule_rounded,
-                    label: "Last Bus",
+                    label: AppStrings.of(context, 'lastBus'),
                     value: route['lastBus'],
                   ),
                 if (route['frequencyMin'] != null)
                   _DetailChip(
                     icon: Icons.timer_rounded,
-                    label: "Frequency",
-                    value: "${route['frequencyMin']} min",
+                    label: AppStrings.of(context, 'frequency'),
+                    value:
+                        "${route['frequencyMin']} ${AppStrings.of(context, 'minutes')}",
                   ),
-                if (route['estimatedTime'] != null && route['estimatedTime'] > 0)
+                if (route['estimatedTime'] != null &&
+                    route['estimatedTime'] > 0)
                   _DetailChip(
                     icon: Icons.access_time_rounded,
                     label: "Est. Time",
@@ -832,16 +920,17 @@ class _RouteRecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final roadStatus = route['roadStatus'] ?? 'normal';
     final statusColor = Color(int.parse(
       getRoadStatusColor(roadStatus).replaceFirst('#', '0xFF'),
     ));
     final confidence = route['confidence'] ?? 0.0;
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isBest
@@ -887,17 +976,18 @@ class _RouteRecommendationCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    "Route ${route['routeNo'] ?? '--'}",
+                    "${AppStrings.of(context, 'route')} ${route['routeNo'] ?? '--'}",
                     style: GoogleFonts.poppins(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Colors.grey.shade900,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
                 if (isBest)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFF43E97B), Color(0xFF38F9D7)],
@@ -907,10 +997,11 @@ class _RouteRecommendationCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_rounded, color: Colors.white, size: 16),
+                        const Icon(Icons.star_rounded,
+                            color: Colors.white, size: 16),
                         const SizedBox(width: 4),
                         Text(
-                          "BEST",
+                          AppStrings.of(context, 'best'),
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -922,13 +1013,14 @@ class _RouteRecommendationCard extends StatelessWidget {
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.green.shade50,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      "${(confidence * 100).toInt()}% match",
+                      "${(confidence * 100).toInt()}% ${AppStrings.of(context, 'match')}",
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -938,6 +1030,8 @@ class _RouteRecommendationCard extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: 8),
+            _OperatorBadge(route: route),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -946,10 +1040,10 @@ class _RouteRecommendationCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "From",
+                        AppStrings.of(context, 'from'),
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       Text(
@@ -957,22 +1051,25 @@ class _RouteRecommendationCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade900,
+                          color: colors.onSurface,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_rounded, color: Colors.grey.shade400),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        "To",
+                        AppStrings.of(context, 'to'),
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: Colors.grey.shade600,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       Text(
@@ -980,7 +1077,7 @@ class _RouteRecommendationCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade900,
+                          color: colors.onSurface,
                         ),
                         textAlign: TextAlign.right,
                       ),
@@ -1008,7 +1105,7 @@ class _RouteRecommendationCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      "Road: ${getRoadStatusLabel(roadStatus)}",
+                      "${AppStrings.of(context, 'roadStatus')}: ${getRoadStatusLabel(roadStatus)}",
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1026,7 +1123,7 @@ class _RouteRecommendationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1035,20 +1132,21 @@ class _RouteRecommendationCard extends StatelessWidget {
                     if (route['firstBus'] != null)
                       _ScheduleItem(
                         icon: Icons.schedule_rounded,
-                        label: "First",
+                        label: AppStrings.of(context, 'first'),
                         value: route['firstBus'],
                       ),
                     if (route['lastBus'] != null)
                       _ScheduleItem(
                         icon: Icons.schedule_rounded,
-                        label: "Last",
+                        label: AppStrings.of(context, 'last'),
                         value: route['lastBus'],
                       ),
                     if (route['frequencyMin'] != null)
                       _ScheduleItem(
                         icon: Icons.timer_rounded,
-                        label: "Every",
-                        value: "${route['frequencyMin']} min",
+                        label: AppStrings.of(context, 'every'),
+                        value:
+                            "${route['frequencyMin']} ${AppStrings.of(context, 'minutes')}",
                       ),
                   ],
                 ),
@@ -1074,23 +1172,25 @@ class _DetailChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: Colors.grey.shade600),
+          Icon(icon, size: 14, color: colors.onSurfaceVariant),
           const SizedBox(width: 6),
           Text(
             "$label: $value",
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Colors.grey.shade700,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ],
@@ -1112,10 +1212,12 @@ class _ScheduleItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: Colors.grey.shade600),
+        Icon(icon, size: 16, color: colors.onSurfaceVariant),
         const SizedBox(width: 4),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1124,7 +1226,7 @@ class _ScheduleItem extends StatelessWidget {
               label,
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: Colors.grey.shade600,
+                color: colors.onSurfaceVariant,
               ),
             ),
             Text(
@@ -1132,7 +1234,7 @@ class _ScheduleItem extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade900,
+                color: colors.onSurface,
               ),
             ),
           ],
