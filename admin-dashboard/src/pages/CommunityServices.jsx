@@ -263,7 +263,7 @@ export default function CommunityServices() {
   return (
     <Box sx={{ display: "flex", bgcolor: "#f4f6f8", minHeight: "100vh" }}>
       <Sidebar />
-      <Box component="main" sx={{ flexGrow: 1, ml: "260px", p: 3 }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: 3 }}>
         <Topbar />
         <Toolbar />
         <Stack

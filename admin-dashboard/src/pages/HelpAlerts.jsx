@@ -52,7 +52,10 @@ export default function HelpAlerts() {
   // WebSocket (uses same origin as API, without /api)
   const socket = useMemo(() => {
     try {
-      return io(SOCKET_URL, { transports: ["websocket"] });
+      return io(SOCKET_URL, {
+        transports: ["websocket"],
+        auth: { token: localStorage.getItem("token") || "" },
+      });
     } catch (err) {
       console.error("Socket connection error:", err);
       return null;
@@ -79,21 +82,35 @@ export default function HelpAlerts() {
     load();
 
     if (socket) {
-      socket.on("help:new", (payload) => {
-        setRows((r) => [payload, ...r]);
-        setUnread((x) => x + 1);
-        toast.info("New alert received!");
-      });
-
-      socket.on("help:update", (updated) => {
-        setRows((oldRows) =>
-          oldRows.map((a) => (a._id === updated._id ? updated : a))
-        );
-      });
-
-      socket.on("help:delete", (id) => {
-        setRows((oldRows) => oldRows.filter((a) => a._id !== id));
-      });
+      const handleNewSOS = (payload) => {
+        setRows((rows) => [payload, ...rows.filter((item) => item._id !== payload._id)]);
+        setUnread((count) => count + (payload.status === "pending" ? 1 : 0));
+        toast.info("New SOS request received.");
+      };
+      const handleSOSUpdate = (updated) => {
+        setRows((rows) => {
+          const next = rows.map((item) => item._id === updated._id ? updated : item);
+          setUnread(next.filter((item) => item.status === "pending").length);
+          return next;
+        });
+      };
+      const handleSOSDelete = (id) => {
+        setRows((rows) => {
+          const next = rows.filter((item) => item._id !== id);
+          setUnread(next.filter((item) => item.status === "pending").length);
+          return next;
+        });
+      };
+      socket.on("sos:new", handleNewSOS);
+      [
+        "sos:updated",
+        "sos:status-changed",
+        "sos:priority-changed",
+        "sos:team-assigned",
+        "sos:resolved",
+        "sos:location-updated",
+      ].forEach((eventName) => socket.on(eventName, handleSOSUpdate));
+      socket.on("sos:deleted", handleSOSDelete);
 
       socket.on("alert:new", (alert) => {
         if (alert.source === "admin") {
@@ -102,6 +119,16 @@ export default function HelpAlerts() {
       });
 
       return () => {
+        socket.off("sos:new", handleNewSOS);
+        [
+          "sos:updated",
+          "sos:status-changed",
+          "sos:priority-changed",
+          "sos:team-assigned",
+          "sos:resolved",
+          "sos:location-updated",
+        ].forEach((eventName) => socket.off(eventName, handleSOSUpdate));
+        socket.off("sos:deleted", handleSOSDelete);
         socket.disconnect();
       };
     }
@@ -336,7 +363,7 @@ export default function HelpAlerts() {
         sx={{
           flexGrow: 1,
           p: 3,
-          ml: "260px",
+          minWidth: 0,
         }}
       >
         <Toolbar />

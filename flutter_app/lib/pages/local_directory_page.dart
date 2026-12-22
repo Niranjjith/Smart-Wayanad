@@ -390,6 +390,7 @@ class _LocalDirectoryPageState extends State<LocalDirectoryPage> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String?>(
                 key: const Key('directory-area-filter'),
+                isExpanded: true,
                 initialValue: _selectedArea,
                 decoration: InputDecoration(
                   labelText: _text(context, 'filterByArea'),

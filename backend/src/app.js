@@ -24,6 +24,7 @@ import lostFoundRoutes from "./routes/lostFoundRoutes.js";
 
 import { ensureAdmin } from "./utils/seedAdmin.js";
 import seedDemoDataIfNeeded from "./utils/seedDemoData.js";
+import { loadCortexSettings } from "./services/cortex.js";
 
 // Initialize app
 export const app = express();
@@ -54,6 +55,7 @@ app.use("/api/lost-found", lostFoundRoutes);
 // Bootstrap DB + Admin
 export async function bootstrap() {
   await connectDB();
+  await loadCortexSettings();
   await ensureAdmin();
   try {
     await seedDemoDataIfNeeded();

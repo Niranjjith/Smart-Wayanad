@@ -7,7 +7,7 @@ import Alert from "../models/Alert.js";
  * Disable with SEED_DEMO_DATA=false in .env
  */
 export default async function seedDemoDataIfNeeded() {
-  if (process.env.SEED_DEMO_DATA === "false") {
+  if (process.env.SEED_DEMO_DATA !== "true") {
     return;
   }
 

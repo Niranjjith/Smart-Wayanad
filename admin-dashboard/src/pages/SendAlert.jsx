@@ -83,7 +83,7 @@ export default function SendAlert() {
       <Sidebar />
       <Topbar title="Send Alert Broadcast" />
 
-      <Box component="main" sx={{ flexGrow: 1, p: 3, ml: "260px" }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: 3 }}>
         <Toolbar />
 
         <motion.div

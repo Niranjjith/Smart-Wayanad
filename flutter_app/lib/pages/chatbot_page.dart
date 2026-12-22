@@ -1,3 +1,5 @@
+import 'package:speech_to_text/speech_to_text.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
@@ -16,6 +18,23 @@ class ChatbotPage extends StatefulWidget {
 
 class _ChatbotPageState extends State<ChatbotPage>
     with SingleTickerProviderStateMixin {
+  final _speech = SpeechToText();
+  final _tts = FlutterTts();
+  String _locale = "en-IN";
+  Future<void> _listen() async {
+    try {
+      if (_speech.isListening) { await _speech.stop(); if(mounted) setState((){}); return; }
+      if (!await _speech.initialize()) throw Exception("Speech unavailable");
+      final locales = await _speech.locales();
+      final matches = locales.where((l) => l.localeId.replaceAll("_", "-").toLowerCase().startsWith(_locale.substring(0,2)));
+      if(matches.isEmpty) throw Exception("Install the selected speech language on your device");
+      await _speech.listen(localeId: matches.first.localeId, onResult: (r) {if(mounted) setState(() => _msg.text = r.recognizedWords);});
+      if(mounted) setState((){});
+    } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Voice unavailable: $e"))); }
+  }
+  Future<void> _read() async {
+    try { final bots=messages.where((m)=>m["type"]=="bot"); if(bots.isEmpty)return; final text=bots.last["message"].toString(); final lang=RegExp(r"[\u0D00-\u0D7F]").hasMatch(text)?"ml-IN":"en-IN"; if(await _tts.isLanguageAvailable(lang)!=true) throw Exception("Voice not installed"); await _tts.setLanguage(lang); await _tts.speak(text); } catch(e) {if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Read aloud unavailable: $e")));}
+  }
   final _msg = TextEditingController();
   final _scrollController = ScrollController();
   List<Map<String, dynamic>> messages = [];
@@ -37,7 +56,7 @@ class _ChatbotPageState extends State<ChatbotPage>
           messages.add({
             'type': 'bot',
             'message':
-                "Hello! 👋 I'm your Smart Wayanad AI Assistant. I can help you with:\n\n• 🚨 Emergency services & SOS\n• 🚌 Bus routes & schedules\n• 🏥 Hospitals & clinics\n• 🌤️ Weather information\n• 🚔 Police stations\n• 📞 Helpline numbers\n• 🚕 Taxi stands\n• 📍 Location services\n\nAll your messages are saved and can be viewed by administrators for better service.\n\nHow can I assist you today?",
+                "Hello! 👋 I'm your Smart Wayanad AI Assistant. I can help you with:\n\n• 🚨 Emergency services & SOS\n• 🚌 Bus routes & schedules\n• 🏥 Hospitals & clinics\n• 🌤️ Weather information\n• 🚔 Police stations\n• 📞 Helpline numbers\n• 🚕 Taxi stands\n• 📍 Location services\n\nAnswers use available civic records. AI may be wrong; verify important details. Chat does not dispatch responders.\n\nHow can I assist you today?",
             'timestamp': DateTime.now(),
           });
         });
@@ -47,10 +66,19 @@ class _ChatbotPageState extends State<ChatbotPage>
 
   @override
   void dispose() {
+    _speech.cancel();
+    _tts.stop();
     _msg.dispose();
     _scrollController.dispose();
     _typingController.dispose();
     super.dispose();
+  }
+
+  String _cortexReply(Map<String, dynamic> response) {
+    final reply = response['reply']?.toString() ?? 'No answer available.';
+    final sources = response['sources'];
+    final labels = sources is List ? sources.whereType<Map>().map((s) => '${s['label']} (${s['updatedAt'] ?? 'app guide'})').join('\n') : '';
+    return '$reply${labels.isEmpty ? '' : '\n\nSources:\n$labels'}${response['needsReview'] == true ? '\n\nVerification needed.' : ''}';
   }
 
   // 📨 Send a message to AI chatbot
@@ -89,9 +117,9 @@ class _ChatbotPageState extends State<ChatbotPage>
         setState(() {
           messages.add({
             'type': 'bot',
-            'message': response['reply'] ?? 'Sorry, I could not process that.',
+            'message': _cortexReply(response),
             'intent': response['intent'],
-            'confidence': response['confidence'],
+            'confidence': null,
             'timestamp': DateTime.now(),
           });
           sending = false;
@@ -201,7 +229,7 @@ class _ChatbotPageState extends State<ChatbotPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppPalette.cream,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Column(
         children: [
           // Modern App Bar with Back Button
@@ -297,7 +325,7 @@ class _ChatbotPageState extends State<ChatbotPage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'AI Assistant',
+                                'Cortex AI',
                                 style: GoogleFonts.poppins(
                                   color: Colors.white,
                                   fontSize: 28,
@@ -401,6 +429,11 @@ class _ChatbotPageState extends State<ChatbotPage>
                   ),
           ),
 
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            DropdownButton<String>(value: _locale, items: const [DropdownMenuItem(value: "en-IN",child: Text("English")),DropdownMenuItem(value: "ml-IN",child: Text("മലയാളം"))],onChanged: (v) {if(v!=null) setState(()=>_locale=v);}),
+            IconButton(tooltip: "Dictate message",onPressed: _listen,icon: Icon(_speech.isListening?Icons.mic:Icons.mic_none)),
+            IconButton(tooltip: "Read last answer",onPressed: _read,icon: const Icon(Icons.volume_up)),
+          ]),
           // Input Box
           Container(
             padding: const EdgeInsets.all(16),

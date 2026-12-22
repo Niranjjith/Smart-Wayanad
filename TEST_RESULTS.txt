@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: retrieves relevant record
+ok 1 - retrieves relevant record
+  ---
+  duration_ms: 2.098652
+  type: 'test'
+  ...
+# Subtest: Malayalam retrieval
+ok 2 - Malayalam retrieval
+  ---
+  duration_ms: 0.943407
+  type: 'test'
+  ...
+# Subtest: unknown query abstains
+ok 3 - unknown query abstains
+  ---
+  duration_ms: 0.553722
+  type: 'test'
+  ...
+# Subtest: invalid citation rejected
+ok 4 - invalid citation rejected
+  ---
+  duration_ms: 0.211988
+  type: 'test'
+  ...
+# Subtest: insufficient evidence rejected
+ok 5 - insufficient evidence rejected
+  ---
+  duration_ms: 0.160791
+  type: 'test'
+  ...
+# Subtest: valid citation retained
+ok 6 - valid citation retained
+  ---
+  duration_ms: 0.222023
+  type: 'test'
+  ...
+# Subtest: emergency bypass
+ok 7 - emergency bypass
+  ---
+  duration_ms: 1.121875
+  type: 'test'
+  ...
+# Subtest: urgent review and missing location
+ok 8 - urgent review and missing location
+  ---
+  duration_ms: 0.377267
+  type: 'test'
+  ...
+# Subtest: empty metrics do not invent latency
+ok 9 - empty metrics do not invent latency
+  ---
+  duration_ms: 0.606331
+  type: 'test'
+  ...
+# Subtest: metrics aggregate real samples
+ok 10 - metrics aggregate real samples
+  ---
+  duration_ms: 0.397307
+  type: 'test'
+  ...
+# Subtest: metrics are bounded
+ok 11 - metrics are bounded
+  ---
+  duration_ms: 0.9327
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 65.476299

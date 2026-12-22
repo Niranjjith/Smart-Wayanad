@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../constants/branding.dart';
 import '../services/api_service.dart';
 import '../services/location_service.dart';
-import 'dart:math' as math;
 import 'dart:async';
 
 class HelpPage extends StatefulWidget {
@@ -71,29 +70,31 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
           ),
         );
       }
-      setState(() => _gettingLocation = false);
+      if (mounted) setState(() => _gettingLocation = false);
       return;
     }
 
     final pos = await LocationService.currentPosition();
     if (pos != null && mounted) {
+      final latitude = pos.latitude;
+      final longitude = pos.longitude;
       setState(() {
-        _lat = pos.latitude;
-        _lng = pos.longitude;
+        _lat = latitude;
+        _lng = longitude;
         _gettingLocation = false;
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              "✅ Location captured: ${_lat!.toStringAsFixed(4)}, ${_lng!.toStringAsFixed(4)}"),
+          content: Text("Location captured: ${latitude.toStringAsFixed(4)}, "
+              "${longitude.toStringAsFixed(4)}"),
           backgroundColor: AppPalette.leaf,
           behavior: SnackBarBehavior.floating,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
       );
-    } else {
+    } else if (mounted) {
       setState(() => _gettingLocation = false);
     }
   }
@@ -126,21 +127,25 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
     setState(() => _loading = true);
 
     try {
-      final success = await ApiService.sendHelp(
+      final response = await ApiService.sendHelp(
         name: widget.user['name'] ?? 'User',
         message: _messageController.text.trim(),
         lat: _lat!,
         lng: _lng!,
       );
-
-      if (success && mounted) {
-        // Start live location sharing
-        _startLiveLocationSharing();
+      final alertId = response?['_id']?.toString();
+      final locationAccessToken = response?['locationAccessToken']?.toString();
+      if (response != null &&
+          response['error'] != true &&
+          alertId != null &&
+          locationAccessToken != null &&
+          mounted) {
+        _startLiveLocationSharing(alertId, locationAccessToken);
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Text(
-                "✅ Emergency alert sent! Live location sharing active."),
+                "Emergency alert sent! Live location sharing active."),
             backgroundColor: AppPalette.leaf,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 3),
@@ -176,7 +181,8 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
   }
 
   /// 📍 Start live location sharing (updates every 30 seconds)
-  void _startLiveLocationSharing() {
+  void _startLiveLocationSharing(String alertId, String locationAccessToken) {
+    _locationUpdateTimer?.cancel();
     setState(() => _sharingLiveLocation = true);
 
     _locationUpdateTimer =
@@ -184,16 +190,18 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
       try {
         final pos = await LocationService.currentPosition();
         if (pos != null && mounted) {
+          final latitude = pos.latitude;
+          final longitude = pos.longitude;
           setState(() {
-            _lat = pos.latitude;
-            _lng = pos.longitude;
+            _lat = latitude;
+            _lng = longitude;
           });
 
-          // Send location update to backend
           await ApiService.updateLiveLocation(
-            lat: _lat!,
-            lng: _lng!,
-            alertId: null, // TODO: Get alert ID from response
+            lat: latitude,
+            lng: longitude,
+            alertId: alertId,
+            locationAccessToken: locationAccessToken,
           );
         }
       } catch (e) {
@@ -450,6 +458,12 @@ class _HelpPageState extends State<HelpPage> with TickerProviderStateMixin {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
+                          ),
+                        if (_sharingLiveLocation)
+                          IconButton(
+                            tooltip: "Stop live location sharing",
+                            onPressed: _stopLiveLocationSharing,
+                            icon: const Icon(Icons.location_disabled_rounded),
                           ),
                       ],
                     ),

@@ -25,15 +25,15 @@ import { APP_LOGO_SRC } from "../constants/branding.js";
 
 export default function Login() {
   const { user, login, loading: authLoading } = useContext(AuthContext);
-  const [username, setUsername] = useState("admin@gmail.com");
-  const [password, setPassword] = useState("123456");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const isLoading = authLoading;
 
   useEffect(() => {
-    if (user) navigate("/");
+    if (user) navigate(user.preferences?.defaultLandingPage || "/");
   }, [user, navigate]);
 
   const handleSubmit = async (e) => {

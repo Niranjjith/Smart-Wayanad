@@ -9,9 +9,45 @@ import 'app_language.dart';
 class ApiService {
   static const _mobileBase = "http://192.168.1.2:5000/api";
   static const _desktopBase = "http://localhost:5000/api";
+  static const _configuredBase = String.fromEnvironment('API_BASE_URL');
 
-  static String get _baseUrl =>
-      (Platform.isWindows || Platform.isMacOS) ? _desktopBase : _mobileBase;
+  static String get _baseUrl {
+    final configured = _configuredBase.trim();
+    if (configured.isNotEmpty) {
+      return configured.replaceFirst(RegExp(r'/+$'), '');
+    }
+    return (Platform.isWindows || Platform.isMacOS)
+        ? _desktopBase
+        : _mobileBase;
+  }
+
+  static String get publicBaseUrl =>
+      _baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+
+  static String resolveAssetUrl(String path) {
+    if (path.startsWith('data:image') ||
+        path.startsWith('http://') ||
+        path.startsWith('https://')) {
+      return path;
+    }
+    return '$publicBaseUrl${path.startsWith('/') ? path : '/$path'}';
+  }
+
+  static Future<Map<String, dynamic>?> submitPhotoReport(
+          String category, String description) =>
+      _post("cortex-photo/report",
+          {"category": category, "description": description});
+  static Future<Map<String, dynamic>> analyzePhoto(String path) async {
+    final request =
+        http.MultipartRequest("POST", Uri.parse("$_baseUrl/cortex-photo"));
+    request.files.add(await http.MultipartFile.fromPath("photo", path));
+    final response = await http.Response.fromStream(
+        await request.send().timeout(const Duration(seconds: 110)));
+    final data = jsonDecode(response.body);
+    if (response.statusCode != 200)
+      throw Exception(data["message"] ?? "Photo analysis unavailable");
+    return Map<String, dynamic>.from(data);
+  }
 
   // ---------------------------------------------------------------------------
   // 🧩 GENERIC HELPERS
@@ -245,7 +281,7 @@ class ApiService {
   // 🚨 HELP ALERTS
   // ---------------------------------------------------------------------------
 
-  static Future<bool> sendHelp({
+  static Future<Map<String, dynamic>?> sendHelp({
     required String name,
     required String message,
     required double lat,
@@ -260,10 +296,10 @@ class ApiService {
         "lat": lat,
         "lng": lng,
       });
-      return res != null;
+      return res;
     } catch (e) {
       print("Error sending help: $e");
-      return false;
+      return null;
     }
   }
 
@@ -275,15 +311,19 @@ class ApiService {
   static Future<bool> updateLiveLocation({
     required double lat,
     required double lng,
-    String? alertId,
+    required String alertId,
+    required String locationAccessToken,
+    double? accuracy,
   }) async {
     try {
       final res = await _post("help/live-location", {
         "lat": lat,
         "lng": lng,
         "alertId": alertId,
+        "locationAccessToken": locationAccessToken,
+        "accuracy": accuracy,
       });
-      return res != null;
+      return res != null && res['error'] != true;
     } catch (e) {
       print("Error updating live location: $e");
       return false;

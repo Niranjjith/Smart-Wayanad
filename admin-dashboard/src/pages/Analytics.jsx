@@ -84,7 +84,6 @@ export default function Analytics() {
           component="main"
           sx={{
             flexGrow: 1,
-            ml: "260px",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -101,7 +100,7 @@ export default function Analytics() {
       <Sidebar />
       <Topbar title="AI Analytics & Predictions" />
 
-      <Box component="main" sx={{ flexGrow: 1, p: 3, ml: "260px" }}>
+      <Box component="main" sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
         <Toolbar />
 
         {/* Header */}

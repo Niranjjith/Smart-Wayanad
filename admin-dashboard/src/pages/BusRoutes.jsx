@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import Sidebar from "../layout/Sidebar.jsx";
 import Topbar from "../layout/Topbar.jsx";
 import API from "../services/api.js";
 import {
   Box,
-  Toolbar,
   Paper,
   Typography,
   Button,
@@ -14,7 +13,6 @@ import {
   DialogActions,
   TextField,
   Stack,
-  CircularProgress,
   Card,
   CardContent,
   Chip,
@@ -41,14 +39,17 @@ import {
   LocationOn,
 } from "@mui/icons-material";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import TransportOverview from "./TransportOverview.jsx";
+import ThemeContext from "../context/ThemeContext.jsx";
 import { toast } from "react-toastify";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as _motion, AnimatePresence } from "framer-motion";
 
 /**
  * ✅ Premium BusRoutes.jsx with Sub-Routes Support
  * Modern UI with expandable sub-routes, premium styling, and smooth animations
  */
 export default function BusRoutes() {
+  const { dark } = useContext(ThemeContext);
   const [routes, setRoutes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [openDialog, setOpenDialog] = useState(false);
@@ -246,7 +247,7 @@ export default function BusRoutes() {
     const subRoutesCount = route.subRoutes?.length || 0;
 
     return (
-      <motion.div
+      <_motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
@@ -409,7 +410,7 @@ export default function BusRoutes() {
 
               <AnimatePresence>
                 {route.subRoutes?.map((subRoute, index) => (
-                  <motion.div
+                  <_motion.div
                     key={subRoute._id}
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -482,7 +483,7 @@ export default function BusRoutes() {
                         </Stack>
                       </Stack>
                     </Paper>
-                  </motion.div>
+                  </_motion.div>
                 ))}
               </AnimatePresence>
 
@@ -494,112 +495,36 @@ export default function BusRoutes() {
             </Collapse>
           </CardContent>
         </Card>
-      </motion.div>
+      </_motion.div>
     );
   };
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "#f5f7fa" }}>
+    <Box
+      className="admin-shell"
+      data-theme={dark ? "dark" : "light"}
+      sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}
+    >
       <Sidebar />
-      <Topbar title="Bus Routes Management" />
+      <Topbar
+        title="Civic Transport"
+        searchPlaceholder="Search anything... (routes, stops, buses, reports)"
+      />
 
-      <Box component="main" sx={{ flexGrow: 1, p: 3, ml: "260px" }}>
-        <Toolbar />
-
-        {/* Header Section */}
-        <Paper
-          sx={{
-            p: 3,
-            mb: 3,
-            borderRadius: 3,
-            background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-            color: "white",
-            boxShadow: "0 8px 32px rgba(102, 126, 234, 0.3)",
-          }}
-        >
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Box>
-              <Typography variant="h4" fontWeight={800} mb={1}>
-                🚌 Bus Routes Management
-              </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Manage main routes and their sub-routes with detailed scheduling information
-              </Typography>
-            </Box>
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => handleOpenDialog()}
-              sx={{
-                bgcolor: "white",
-                color: "#667eea",
-                fontWeight: 700,
-                px: 3,
-                py: 1.5,
-                borderRadius: 2,
-                textTransform: "none",
-                "&:hover": {
-                  bgcolor: "rgba(255,255,255,0.9)",
-                  transform: "scale(1.05)",
-                },
-                transition: "all 0.3s ease",
-              }}
-            >
-              Add New Route
-            </Button>
-          </Stack>
-        </Paper>
-
-        {/* Routes List */}
-        {loading ? (
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              height: 400,
-            }}
-          >
-            <CircularProgress size={60} sx={{ color: "#667eea" }} />
-          </Box>
-        ) : routes.length === 0 ? (
-          <Paper
-            sx={{
-              p: 6,
-              textAlign: "center",
-              borderRadius: 3,
-              bgcolor: "white",
-            }}
-          >
-            <DirectionsBus sx={{ fontSize: 80, color: "#e0e0e0", mb: 2 }} />
-            <Typography variant="h6" color="text.secondary" mb={1}>
-              No bus routes found
-            </Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
-              Get started by adding your first bus route
-            </Typography>
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => handleOpenDialog()}
-              sx={{
-                background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                textTransform: "none",
-                px: 4,
-                py: 1.5,
-                borderRadius: 2,
-              }}
-            >
-              Add First Route
-            </Button>
-          </Paper>
-        ) : (
-          <Box>
-            {routes.map((route) => (
-              <RouteCard key={route._id} route={route} />
-            ))}
-          </Box>
-        )}
+      <Box
+        component="main"
+        className="transport-main"
+        sx={{ flexGrow: 1, minWidth: 0 }}
+      >
+        <TransportOverview
+          routes={routes}
+          loading={loading}
+          onAddRoute={() => handleOpenDialog()}
+          onEditRoute={handleOpenDialog}
+          onDeleteRoute={(id) => setConfirm({ open: true, id, type: "route" })}
+          onRefresh={loadRoutes}
+          RouteDetails={RouteCard}
+        />
 
         {/* Main Route Dialog */}
         <Dialog

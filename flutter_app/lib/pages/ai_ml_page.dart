@@ -6,6 +6,7 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AIMLPage extends StatefulWidget {
   const AIMLPage({super.key});
@@ -43,8 +44,11 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
         Timer.periodic(const Duration(seconds: 30), (_) => loadData());
   }
 
-  void setupSocket() {
+  Future<void> setupSocket() async {
     try {
+      final preferences = await SharedPreferences.getInstance();
+      final token = preferences.getString('token');
+      if (token == null || token.isEmpty) return;
       // Use the same base URL logic as API service
       final baseUrl = (Platform.isWindows || Platform.isMacOS)
           ? 'http://localhost:5000'
@@ -52,6 +56,7 @@ class _AIMLPageState extends State<AIMLPage> with TickerProviderStateMixin {
       _socket = IO.io(baseUrl, <String, dynamic>{
         'transports': ['websocket'],
         'autoConnect': true,
+        'auth': {'token': token},
       });
 
       _socket!.onConnect((_) {

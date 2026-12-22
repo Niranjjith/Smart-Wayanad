@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rank,validateAnswer,emergency,assessAlert,emergencyReply} from '../src/services/cortexCore.js';
+const docs=[{id:'a',text:'bus Kalpetta Bathery',label:'Route A'},{id:'b',text:'hospital ആശുപത്രി',label:'Hospital B'}];
+test('retrieves relevant record',()=>assert.equal(rank('bus Bathery',docs)[0].id,'a'));
+test('Malayalam retrieval',()=>assert.equal(rank('ആശുപത്രി',docs)[0].id,'b'));
+test('unknown query abstains',()=>assert.deepEqual(rank('passport',docs),[]));
+test('invalid citation rejected',()=>assert.equal(validateAnswer({answer:'x',sources:['fake'],insufficient:false},docs),null));
+test('insufficient evidence rejected',()=>assert.equal(validateAnswer({answer:'x',sources:['a'],insufficient:true},docs),null));
+test('valid citation retained',()=>assert.equal(validateAnswer({answer:'x',sources:['a'],insufficient:false},docs).sources[0].id,'a'));
+test('emergency bypass',()=>{assert.ok(emergency('landslide'));assert.ok(emergency('മണ്ണിടിച്ചിൽ'));assert.match(emergencyReply('fire'),/112/);});
+test('urgent review and missing location',()=>{const r=assessAlert({alertType:'medical',message:'help'});assert.equal(r.priority,'urgent review');assert.ok(r.missing.length);});

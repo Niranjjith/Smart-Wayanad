@@ -1,18 +1,82 @@
-:root {
-  color-scheme: light;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-html, body, #root {
-  height: 100%;
-}
-body {
-  margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  background-attachment: fixed;
-}
-a { text-decoration: none; color: inherit; }
 
-/* Premium animations */
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+}
+
+html {
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+html[data-font-size="small"] {
+  font-size: 14px;
+}
+
+html[data-font-size="medium"] {
+  font-size: 16px;
+}
+
+html[data-font-size="large"] {
+  font-size: 18px;
+}
+
+html[data-card-density="compact"] .MuiCardContent-root {
+  padding: 12px;
+}
+
+html[data-card-density="compact"] .MuiCardContent-root:last-child {
+  padding-bottom: 12px;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: 0 !important;
+  overflow-x: clip;
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -26,4 +90,10 @@ a { text-decoration: none; color: inherit; }
 
 .fade-in {
   animation: fadeIn 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
 }

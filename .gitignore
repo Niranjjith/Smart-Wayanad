@@ -1,0 +1,6 @@
+.env
+.env.local
+node_modules/
+.dart_tool/
+build/
+backend/uploads/

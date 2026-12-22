@@ -14,13 +14,13 @@ abstract final class Branding {
 
 /// District app greens — use with [Theme.of(context).colorScheme] where possible.
 abstract final class AppPalette {
-  static const Color forest = Color(0xFF0F3D24);
-  static const Color pine = Color(0xFF14532D);
-  static const Color leaf = Color(0xFF1B6B45);
-  static const Color mint = Color(0xFF3D9A6A);
-  static const Color sage = Color(0xFF8BC9A8);
-  static const Color cream = Color(0xFFF4FAF6);
-  static const Color deepGreen = Color(0xFF063018);
+  static const Color forest = Color(0xFF142820);
+  static const Color pine = Color(0xFF003D30);
+  static const Color leaf = Color(0xFF08785C);
+  static const Color mint = Color(0xFF24A47E);
+  static const Color sage = Color(0xFF8FCDB6);
+  static const Color cream = Color(0xFFF7F9F8);
+  static const Color deepGreen = Color(0xFF002A21);
 
   /// Scaffold background for feature screens (matches [Theme] scaffold).
   static const Color screenBackground = cream;

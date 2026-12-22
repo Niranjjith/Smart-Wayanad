@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../constants/branding.dart';
+import '../services/api_service.dart';
 import '../services/app_language.dart';
 import '../widgets/profile_image_widget.dart';
 import 'edit_profile_page.dart';
@@ -11,7 +10,15 @@ import 'splash_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final Map user;
-  const ProfilePage({super.key, required this.user});
+  final bool embedded;
+  final ValueChanged<Map<String, dynamic>>? onUserUpdated;
+
+  const ProfilePage({
+    super.key,
+    required this.user,
+    this.embedded = false,
+    this.onUserUpdated,
+  });
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -26,19 +33,19 @@ class _ProfilePageState extends State<ProfilePage> {
     _currentUser = widget.user;
   }
 
+  @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.user, widget.user)) {
+      _currentUser = widget.user;
+    }
+  }
+
   String _getProfilePhotoUrl() {
     final profilePhoto = _currentUser['profilePhoto'];
     if (profilePhoto == null || profilePhoto.toString().isEmpty) return '';
 
-    final value = profilePhoto.toString();
-    if (value.startsWith('data:image') || value.startsWith('http')) {
-      return value;
-    }
-
-    final baseUrl = (Platform.isWindows || Platform.isMacOS)
-        ? 'http://localhost:5000'
-        : 'http://192.168.1.2:5000';
-    return '$baseUrl$value';
+    return ApiService.resolveAssetUrl(profilePhoto.toString());
   }
 
   Future<void> _editProfile() async {
@@ -52,7 +59,11 @@ class _ProfilePageState extends State<ProfilePage> {
     if (updatedUser is Map && mounted) {
       final user = Map<String, dynamic>.from(updatedUser);
       setState(() => _currentUser = user);
-      Navigator.pop(context, user);
+      if (widget.embedded) {
+        widget.onUserUpdated?.call(user);
+      } else {
+        Navigator.pop(context, user);
+      }
     }
   }
 

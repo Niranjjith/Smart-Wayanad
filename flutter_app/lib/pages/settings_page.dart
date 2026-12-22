@@ -15,7 +15,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _notifications = true;
-  bool _isDark = false;
+  ThemeMode _themeMode = ThemeMode.system;
   String _language = 'en';
 
   @override
@@ -30,7 +30,7 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       _notifications = preferences.getBool('notifications') ?? true;
       _language = AppLanguage.instance.locale.languageCode;
-      _isDark = AppAppearance.instance.isDark;
+      _themeMode = AppAppearance.instance.themeMode;
     });
   }
 
@@ -47,20 +47,16 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _changeTheme(bool isDark) async {
-    setState(() => _isDark = isDark);
-    await AppAppearance.instance.setThemeMode(
-      isDark ? ThemeMode.dark : ThemeMode.light,
-    );
+  Future<void> _changeTheme(ThemeMode themeMode) async {
+    setState(() => _themeMode = themeMode);
+    await AppAppearance.instance.setThemeMode(themeMode);
   }
 
   Future<void> _saveSettings() async {
     try {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setBool('notifications', _notifications);
-      await AppAppearance.instance.setThemeMode(
-        _isDark ? ThemeMode.dark : ThemeMode.light,
-      );
+      await AppAppearance.instance.setThemeMode(_themeMode);
       await ApiService.saveUserSettings({
         'language': _language,
         'notifications': _notifications,
@@ -118,20 +114,25 @@ class _SettingsPageState extends State<SettingsPage> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 16),
-                  SegmentedButton<bool>(
+                  SegmentedButton<ThemeMode>(
                     segments: [
                       ButtonSegment(
-                        value: false,
+                        value: ThemeMode.light,
                         icon: const Icon(Icons.light_mode_rounded),
                         label: Text(text('lightTheme')),
                       ),
                       ButtonSegment(
-                        value: true,
+                        value: ThemeMode.dark,
                         icon: const Icon(Icons.dark_mode_rounded),
                         label: Text(text('darkTheme')),
                       ),
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: const Icon(Icons.settings_suggest_rounded),
+                        label: Text(text('systemTheme')),
+                      ),
                     ],
-                    selected: {_isDark},
+                    selected: {_themeMode},
                     onSelectionChanged: (selection) =>
                         _changeTheme(selection.first),
                   ),

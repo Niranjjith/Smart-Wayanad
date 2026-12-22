@@ -1,7 +1,7 @@
+import 'cortex_photo_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/profile_image_widget.dart';
-import 'dart:io';
 
 // Import pages
 import 'help_page.dart';
@@ -38,6 +38,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   int _selectedIndex = 0;
+  final Set<int> _visitedTabs = {0};
   late AnimationController _pulseController;
   late AnimationController _fadeController;
   late Animation<double> _pulseAnimation;
@@ -73,7 +74,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  void updateUser(Map newUser) {
+  void updateUser(Map<String, dynamic> newUser) {
     setState(() {
       _currentUser = newUser;
     });
@@ -86,20 +87,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _openProfile() async {
-    setState(() => _selectedIndex = 2);
-    final updatedUser = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ProfilePage(user: _currentUser)),
-    );
-    if (mounted) {
-      setState(() {
-        _selectedIndex = 0;
-        if (updatedUser is Map) {
-          _currentUser = Map<String, dynamic>.from(updatedUser);
-        }
-      });
-    }
+  void _openProfile() {
+    _selectTab(4);
+  }
+
+  void _selectTab(int index) {
+    setState(() {
+      _selectedIndex = index;
+      _visitedTabs.add(index);
+    });
   }
 
   void _openSettings() {
@@ -156,14 +152,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   String _getProfilePhotoUrl() {
     final profilePhoto = _currentUser['profilePhoto'];
     if (profilePhoto != null && profilePhoto.toString().isNotEmpty) {
-      if (profilePhoto.toString().startsWith('data:image') ||
-          profilePhoto.toString().startsWith('http')) {
-        return profilePhoto.toString();
-      }
-      final baseUrl = (Platform.isWindows || Platform.isMacOS)
-          ? "http://localhost:5000"
-          : "http://192.168.1.2:5000";
-      return "$baseUrl$profilePhoto";
+      return ApiService.resolveAssetUrl(profilePhoto.toString());
     }
     return '';
   }
@@ -199,7 +188,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         "badge": "AI",
       },
       {
-        "title": "Chatbot",
+        "title": "Cortex AI",
         "icon": Icons.smart_toy_rounded,
         "color": AppPalette.pine,
         "page": ChatbotPage(user: user),
@@ -306,680 +295,742 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     return Scaffold(
       backgroundColor: colorScheme.surfaceContainerLowest,
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // Modern App Bar
-            SliverAppBar(
-              expandedHeight: heroH,
-              floating: false,
-              pinned: true,
-              elevation: 0,
-              backgroundColor: AppPalette.pine,
-              surfaceTintColor: Colors.transparent,
-              flexibleSpace: FlexibleSpaceBar(
-                background: MouseRegion(
-                  onEnter: (_) => setState(() => _heroPointerInside = true),
-                  onExit: (_) => setState(() => _heroPointerInside = false),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        Branding.homeHeroAsset,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        errorBuilder: (_, __, ___) => Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [AppPalette.pine, AppPalette.leaf],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          TickerMode(
+            enabled: _selectedIndex == 0,
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  // Modern App Bar
+                  SliverAppBar(
+                    expandedHeight: heroH,
+                    floating: false,
+                    pinned: true,
+                    elevation: 0,
+                    backgroundColor: AppPalette.pine,
+                    surfaceTintColor: Colors.transparent,
+                    flexibleSpace: FlexibleSpaceBar(
+                      background: MouseRegion(
+                        onEnter: (_) =>
+                            setState(() => _heroPointerInside = true),
+                        onExit: (_) =>
+                            setState(() => _heroPointerInside = false),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              Branding.homeHeroAsset,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                              errorBuilder: (_, __, ___) => Container(
+                                decoration: const BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [AppPalette.pine, AppPalette.leaf],
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOut,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              AppPalette.deepGreen.withValues(
-                                alpha: _heroPointerInside ? 0.82 : 0.62,
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOut,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    AppPalette.deepGreen.withValues(
+                                      alpha: _heroPointerInside ? 0.82 : 0.62,
+                                    ),
+                                    AppPalette.forest.withValues(
+                                      alpha: _heroPointerInside ? 0.90 : 0.74,
+                                    ),
+                                  ],
+                                ),
                               ),
-                              AppPalette.forest.withValues(
-                                alpha: _heroPointerInside ? 0.90 : 0.74,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SafeArea(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(padH, 10, padH, 22),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.2),
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.35),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            width: 8,
-                                            height: 8,
+                            ),
+                            SafeArea(
+                              child: Padding(
+                                padding:
+                                    EdgeInsets.fromLTRB(padH, 10, padH, 22),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
                                             decoration: BoxDecoration(
-                                              color: _isServerOnline
-                                                  ? AppPalette.mint
-                                                  : Colors.redAccent,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              _isServerOnline
-                                                  ? 'Online'
-                                                  : 'Offline',
-                                              style: GoogleFonts.poppins(
-                                                color: Colors.white,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  _headerAction(
-                                    icon: Icons.notifications_outlined,
-                                    tooltip: AppStrings.of(
-                                      context,
-                                      'notifications',
-                                    ),
-                                    onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const NotificationsPage(),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  _headerAction(
-                                    icon: Icons.settings_rounded,
-                                    tooltip: AppStrings.of(context, 'settings'),
-                                    onPressed: _openSettings,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  _headerAction(
-                                    icon: Icons.person_rounded,
-                                    tooltip: AppStrings.of(context, 'profile'),
-                                    onPressed: _openProfile,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  _headerAction(
-                                    icon: Icons.sos_rounded,
-                                    tooltip:
-                                        AppStrings.of(context, 'emergencySos'),
-                                    onPressed: _openSos,
-                                    backgroundColor: const Color(0xFFE53935),
-                                    prominent: true,
-                                  ),
-                                ],
-                              ),
-                              Expanded(
-                                child: LayoutBuilder(
-                                  builder: (context, box) {
-                                    // Hero bottom must fit in remaining height (short windows / text scale).
-                                    final tight = box.maxHeight < 138;
-                                    final titleSize = tight ? 22.0 : 30.0;
-                                    final subtitleSize = tight ? 12.0 : 14.0;
-                                    final gapTitle = tight ? 4.0 : 8.0;
-                                    final gapBeforeRow = tight ? 10.0 : 20.0;
-                                    final avatar = tight ? 52.0 : 64.0;
-                                    final helloSize = tight ? 18.0 : 22.0;
-                                    final hintSize = tight ? 11.5 : 13.0;
-                                    final initialSize = tight ? 22.0 : 26.0;
-                                    return FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.bottomLeft,
-                                      child: SizedBox(
-                                        width: box.maxWidth,
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              'Smart Wayanad',
-                                              style: GoogleFonts.poppins(
-                                                color: Colors.white,
-                                                fontSize: titleSize,
-                                                fontWeight: FontWeight.w800,
-                                                height: 1.05,
-                                                letterSpacing: -0.9,
-                                                shadows: const [
-                                                  Shadow(
-                                                    color: Color(0x66000000),
-                                                    blurRadius: 14,
-                                                    offset: Offset(0, 2),
-                                                  ),
-                                                ],
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.35),
+                                                width: 1.5,
                                               ),
                                             ),
-                                            SizedBox(height: gapTitle),
-                                            Text(
-                                              'Wayanad · Safety, routes & services in one place',
-                                              style: GoogleFonts.poppins(
-                                                color: AppPalette.sage
-                                                    .withValues(alpha: 0.98),
-                                                fontSize: subtitleSize,
-                                                fontWeight: FontWeight.w600,
-                                                height: 1.35,
-                                              ),
-                                            ),
-                                            SizedBox(height: gapBeforeRow),
-                                            Row(
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                ScaleTransition(
-                                                  scale: _pulseAnimation,
-                                                  child: Container(
-                                                    width: avatar,
-                                                    height: avatar,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      border: Border.all(
-                                                        color: Colors.white,
-                                                        width: tight ? 2.5 : 3,
-                                                      ),
-                                                      boxShadow: [
-                                                        BoxShadow(
-                                                          color: Colors.black
-                                                              .withValues(
-                                                                  alpha: 0.25),
-                                                          blurRadius: 16,
-                                                          spreadRadius: 1,
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    child: ClipOval(
-                                                      child: profilePhotoUrl
-                                                              .isNotEmpty
-                                                          ? ProfileImageWidget(
-                                                              imageUrl:
-                                                                  profilePhotoUrl,
-                                                              fallbackText:
-                                                                  user["name"] ??
-                                                                      "User",
-                                                              size: avatar,
-                                                              fit: BoxFit.cover,
-                                                            )
-                                                          : Container(
-                                                              decoration:
-                                                                  BoxDecoration(
-                                                                gradient:
-                                                                    LinearGradient(
-                                                                  colors: [
-                                                                    AppPalette
-                                                                        .mint
-                                                                        .withValues(
-                                                                            alpha:
-                                                                                0.5),
-                                                                    AppPalette
-                                                                        .leaf
-                                                                        .withValues(
-                                                                            alpha:
-                                                                                0.35),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                              child: Center(
-                                                                child: Text(
-                                                                  (user["name"]
-                                                                              ?[
-                                                                              0] ??
-                                                                          "U")
-                                                                      .toUpperCase(),
-                                                                  style: GoogleFonts
-                                                                      .poppins(
-                                                                    color: Colors
-                                                                        .white,
-                                                                    fontSize:
-                                                                        initialSize,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w800,
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ),
-                                                    ),
+                                                Container(
+                                                  width: 8,
+                                                  height: 8,
+                                                  decoration: BoxDecoration(
+                                                    color: _isServerOnline
+                                                        ? AppPalette.mint
+                                                        : Colors.redAccent,
+                                                    shape: BoxShape.circle,
                                                   ),
                                                 ),
-                                                SizedBox(
-                                                    width: tight ? 12 : 16),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        "Hello, $firstName! 👋",
-                                                        style:
-                                                            GoogleFonts.poppins(
-                                                          color: Colors.white,
-                                                          fontSize: helloSize,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          letterSpacing: -0.4,
-                                                        ),
-                                                      ),
-                                                      SizedBox(
-                                                          height:
-                                                              tight ? 2 : 4),
-                                                      Text(
-                                                        "How can we help you today?",
-                                                        style:
-                                                            GoogleFonts.poppins(
-                                                          color: Colors.white
-                                                              .withValues(
-                                                                  alpha: 0.92),
-                                                          fontSize: hintSize,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                    ],
+                                                const SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    _isServerOnline
+                                                        ? 'Online'
+                                                        : 'Offline',
+                                                    style: GoogleFonts.poppins(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          ],
+                                          ),
                                         ),
+                                        const Spacer(),
+                                        _headerAction(
+                                          icon: Icons.notifications_outlined,
+                                          tooltip: AppStrings.of(
+                                            context,
+                                            'notifications',
+                                          ),
+                                          onPressed: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const NotificationsPage(),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _headerAction(
+                                          icon: Icons.settings_rounded,
+                                          tooltip: AppStrings.of(
+                                              context, 'settings'),
+                                          onPressed: _openSettings,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _headerAction(
+                                          icon: Icons.person_rounded,
+                                          tooltip:
+                                              AppStrings.of(context, 'profile'),
+                                          onPressed: _openProfile,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        _headerAction(
+                                          icon: Icons.sos_rounded,
+                                          tooltip: AppStrings.of(
+                                              context, 'emergencySos'),
+                                          onPressed: _openSos,
+                                          backgroundColor:
+                                              const Color(0xFFE53935),
+                                          prominent: true,
+                                        ),
+                                      ],
+                                    ),
+                                    Expanded(
+                                      child: LayoutBuilder(
+                                        builder: (context, box) {
+                                          // Hero bottom must fit in remaining height (short windows / text scale).
+                                          final tight = box.maxHeight < 138;
+                                          final titleSize = tight ? 22.0 : 30.0;
+                                          final subtitleSize =
+                                              tight ? 12.0 : 14.0;
+                                          final gapTitle = tight ? 4.0 : 8.0;
+                                          final gapBeforeRow =
+                                              tight ? 10.0 : 20.0;
+                                          final avatar = tight ? 52.0 : 64.0;
+                                          final helloSize = tight ? 18.0 : 22.0;
+                                          final hintSize = tight ? 11.5 : 13.0;
+                                          final initialSize =
+                                              tight ? 22.0 : 26.0;
+                                          return FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.bottomLeft,
+                                            child: SizedBox(
+                                              width: box.maxWidth,
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.end,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'Smart Wayanad',
+                                                    style: GoogleFonts.poppins(
+                                                      color: Colors.white,
+                                                      fontSize: titleSize,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      height: 1.05,
+                                                      letterSpacing: -0.9,
+                                                      shadows: const [
+                                                        Shadow(
+                                                          color:
+                                                              Color(0x66000000),
+                                                          blurRadius: 14,
+                                                          offset: Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  SizedBox(height: gapTitle),
+                                                  Text(
+                                                    'Wayanad · Safety, routes & services in one place',
+                                                    style: GoogleFonts.poppins(
+                                                      color: AppPalette.sage
+                                                          .withValues(
+                                                              alpha: 0.98),
+                                                      fontSize: subtitleSize,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      height: 1.35,
+                                                    ),
+                                                  ),
+                                                  SizedBox(
+                                                      height: gapBeforeRow),
+                                                  Row(
+                                                    children: [
+                                                      ScaleTransition(
+                                                        scale: _pulseAnimation,
+                                                        child: Container(
+                                                          width: avatar,
+                                                          height: avatar,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            border: Border.all(
+                                                              color:
+                                                                  Colors.white,
+                                                              width: tight
+                                                                  ? 2.5
+                                                                  : 3,
+                                                            ),
+                                                            boxShadow: [
+                                                              BoxShadow(
+                                                                color: Colors
+                                                                    .black
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.25),
+                                                                blurRadius: 16,
+                                                                spreadRadius: 1,
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          child: ClipOval(
+                                                            child: profilePhotoUrl
+                                                                    .isNotEmpty
+                                                                ? ProfileImageWidget(
+                                                                    imageUrl:
+                                                                        profilePhotoUrl,
+                                                                    fallbackText:
+                                                                        user["name"] ??
+                                                                            "User",
+                                                                    size:
+                                                                        avatar,
+                                                                    fit: BoxFit
+                                                                        .cover,
+                                                                  )
+                                                                : Container(
+                                                                    decoration:
+                                                                        BoxDecoration(
+                                                                      gradient:
+                                                                          LinearGradient(
+                                                                        colors: [
+                                                                          AppPalette
+                                                                              .mint
+                                                                              .withValues(alpha: 0.5),
+                                                                          AppPalette
+                                                                              .leaf
+                                                                              .withValues(alpha: 0.35),
+                                                                        ],
+                                                                      ),
+                                                                    ),
+                                                                    child:
+                                                                        Center(
+                                                                      child:
+                                                                          Text(
+                                                                        (user["name"]?[0] ??
+                                                                                "U")
+                                                                            .toUpperCase(),
+                                                                        style: GoogleFonts
+                                                                            .poppins(
+                                                                          color:
+                                                                              Colors.white,
+                                                                          fontSize:
+                                                                              initialSize,
+                                                                          fontWeight:
+                                                                              FontWeight.w800,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      SizedBox(
+                                                          width:
+                                                              tight ? 12 : 16),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              "Hello, $firstName! 👋",
+                                                              style: GoogleFonts
+                                                                  .poppins(
+                                                                color: Colors
+                                                                    .white,
+                                                                fontSize:
+                                                                    helloSize,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                                letterSpacing:
+                                                                    -0.4,
+                                                              ),
+                                                            ),
+                                                            SizedBox(
+                                                                height: tight
+                                                                    ? 2
+                                                                    : 4),
+                                                            Text(
+                                                              "How can we help you today?",
+                                                              style: GoogleFonts
+                                                                  .poppins(
+                                                                color: Colors
+                                                                    .white
+                                                                    .withValues(
+                                                                        alpha:
+                                                                            0.92),
+                                                                fontSize:
+                                                                    hintSize,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       ),
-                                    );
-                                  },
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
 
-            // Quick Stats
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 20, padH, 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _ModernStatCard(
-                        icon: Icons.directions_bus_rounded,
-                        value: "50+",
-                        label: "Routes",
-                        gradient: const [AppPalette.leaf, AppPalette.pine],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ModernStatCard(
-                        icon: Icons.local_hospital_rounded,
-                        value: "20+",
-                        label: "Hospitals",
-                        gradient: const [Color(0xFF2E8B57), AppPalette.leaf],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ModernStatCard(
-                        icon: Icons.wb_sunny_rounded,
-                        value: "24°C",
-                        label: "Weather",
-                        gradient: const [AppPalette.mint, Color(0xFF1B6B45)],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                  SliverToBoxAdapter(
+                      child: Padding(
+                          padding: EdgeInsets.all(padH),
+                          child: Column(children: [
+                            Card(
+                                color: colorScheme.primaryContainer,
+                                child: ListTile(
+                                    contentPadding: const EdgeInsets.all(20),
+                                    leading: const Icon(Icons.auto_awesome,
+                                        size: 36),
+                                    title: const Text('Ask Cortex AI',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 22)),
+                                    subtitle: const Text(
+                                        'Malayalam & English • Source-backed answers'),
+                                    trailing: const Icon(Icons.arrow_forward),
+                                    onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                ChatbotPage(user: user))))),
+                            Card(
+                                child: ListTile(
+                                    leading:
+                                        const Icon(Icons.camera_alt_outlined),
+                                    title: const Text('AI photo reporting'),
+                                    subtitle: const Text(
+                                        'Describe a civic issue from a photo'),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                const CortexPhotoPage())))),
+                            Card(
+                                child: ListTile(
+                                    leading: const Icon(Icons.sos,
+                                        color: Colors.red),
+                                    title: const Text('Emergency SOS'),
+                                    subtitle: const Text(
+                                        'Request help • AI is not dispatch'),
+                                    onTap: _openSos)),
+                          ]))),
 
-            // Quick Access Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 8, padH, 12),
-                child: Row(
-                  children: [
-                    Text(
-                      "Quick Access",
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const Spacer(),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AppGuidePage(),
+                  // Quick Access Section
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(padH, 8, padH, 12),
+                      child: Row(
+                        children: [
+                          Text(
+                            "Quick Access",
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
+                          ),
+                          const Spacer(),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const AppGuidePage(),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.help_outline_rounded,
+                                      size: 16,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      "Guide",
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Quick Access Grid
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: padH),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: gridCols,
+                        childAspectRatio: gridAspect,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final feature = quickAccess[index];
+                          return _ModernFeatureCard(
+                            title: feature["title"] as String,
+                            icon: feature["icon"] as IconData,
+                            color: feature["color"] as Color,
+                            badge: feature["badge"] as String?,
+                            onTap: () {
+                              final page = feature["page"] as Widget;
+                              if (page is HelpPage) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        HelpPage(user: _currentUser),
+                                  ),
+                                );
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => page),
+                                );
+                              }
+                            },
                           );
                         },
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.help_outline_rounded,
-                                size: 16,
-                                color: Colors.grey.shade600,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                "Guide",
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        childCount: quickAccess.length,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Quick Access Grid
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: padH),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: gridCols,
-                  childAspectRatio: gridAspect,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final feature = quickAccess[index];
-                    return _ModernFeatureCard(
-                      title: feature["title"] as String,
-                      icon: feature["icon"] as IconData,
-                      color: feature["color"] as Color,
-                      badge: feature["badge"] as String?,
-                      onTap: () {
-                        final page = feature["page"] as Widget;
-                        if (page is HelpPage) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => HelpPage(user: _currentUser),
-                            ),
-                          );
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => page),
-                          );
-                        }
-                      },
-                    );
-                  },
-                  childCount: quickAccess.length,
-                ),
-              ),
-            ),
-
-            // Services Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
-                child: Text(
-                  "Services",
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
                   ),
-                ),
-              ),
-            ),
 
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: padH),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: gridCols,
-                  childAspectRatio: gridAspect,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final feature = services[index];
-                    return _ModernFeatureCard(
-                      title: feature["title"] as String,
-                      icon: feature["icon"] as IconData,
-                      color: feature["color"] as Color,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => feature["page"] as Widget),
-                        );
-                      },
-                    );
-                  },
-                  childCount: services.length,
-                ),
-              ),
-            ),
-
-            // Advanced Features
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
-                child: Row(
-                  children: [
-                    Text(
-                      "Advanced",
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppPalette.leaf, AppPalette.mint],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  // Services Section
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
                       child: Text(
-                        "NEW",
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                        "Services",
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
 
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: padH),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: gridCols,
-                  childAspectRatio: gridAspect,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final feature = advanced[index];
-                    return _ModernFeatureCard(
-                      title: feature["title"] as String,
-                      icon: feature["icon"] as IconData,
-                      color: feature["color"] as Color,
-                      badge: feature["badge"] as String?,
-                      onTap: () {
-                        final page = feature["page"] as Widget;
-                        if (page is HelpPage) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => HelpPage(user: _currentUser),
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: padH),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: gridCols,
+                        childAspectRatio: gridAspect,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final feature = services[index];
+                          return _ModernFeatureCard(
+                            title: feature["title"] as String,
+                            icon: feature["icon"] as IconData,
+                            color: feature["color"] as Color,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => feature["page"] as Widget),
+                              );
+                            },
+                          );
+                        },
+                        childCount: services.length,
+                      ),
+                    ),
+                  ),
+
+                  // Advanced Features
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
+                      child: Row(
+                        children: [
+                          Text(
+                            "Advanced",
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
-                          );
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => page),
-                          );
-                        }
-                      },
-                    );
-                  },
-                  childCount: advanced.length,
-                ),
-              ),
-            ),
-
-            // District Guidelines
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 4,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppPalette.leaf, AppPalette.mint],
-                        ),
-                        borderRadius: BorderRadius.circular(2),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [AppPalette.leaf, AppPalette.mint],
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              "NEW",
+                              style: GoogleFonts.poppins(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Text(
-                      "District Guidelines",
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
+                  ),
+
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: padH),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: gridCols,
+                        childAspectRatio: gridAspect,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final feature = advanced[index];
+                          return _ModernFeatureCard(
+                            title: feature["title"] as String,
+                            icon: feature["icon"] as IconData,
+                            color: feature["color"] as Color,
+                            badge: feature["badge"] as String?,
+                            onTap: () {
+                              final page = feature["page"] as Widget;
+                              if (page is HelpPage) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        HelpPage(user: _currentUser),
+                                  ),
+                                );
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => page),
+                                );
+                              }
+                            },
+                          );
+                        },
+                        childCount: advanced.length,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
 
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(padH, 0, padH, 112),
-                child: _ModernGuidelinesCard(),
+                  // District Guidelines
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(padH, 24, padH, 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [AppPalette.leaf, AppPalette.mint],
+                              ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            "District Guidelines",
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(padH, 0, padH, 112),
+                      child: _ModernGuidelinesCard(),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 1,
+            child: _visitedTabs.contains(1)
+                ? const LocalDirectoryPage(
+                    category: LocalDirectoryCategory.localServices,
+                  )
+                : const SizedBox.shrink(),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 2,
+            child: _visitedTabs.contains(2)
+                ? ChatbotPage(user: _currentUser)
+                : const SizedBox.shrink(),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 3,
+            child: _visitedTabs.contains(3)
+                ? const NotificationsPage()
+                : const SizedBox.shrink(),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 4,
+            child: _visitedTabs.contains(4)
+                ? ProfilePage(
+                    user: _currentUser,
+                    embedded: true,
+                    onUserUpdated: updateUser,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
-
-      // Bottom Navigation
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          border: Border(
-            top: BorderSide(
-              color: AppPalette.leaf.withValues(alpha: 0.18),
-            ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _selectTab,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: AppStrings.of(context, 'home'),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppPalette.leaf.withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(padH, 6, padH, 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                // Home
-                Expanded(
-                  child: _ModernNavItem(
-                    icon: Icons.home_rounded,
-                    label: "Home",
-                    isSelected: _selectedIndex == 0,
-                    onTap: () => setState(() => _selectedIndex = 0),
-                  ),
-                ),
-                // Profile
-                Expanded(
-                  child: _ModernNavItem(
-                    icon: Icons.person_rounded,
-                    label: "Profile",
-                    isSelected: _selectedIndex == 2,
-                    onTap: _openProfile,
-                  ),
-                ),
-              ],
-            ),
+          NavigationDestination(
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore_rounded),
+            label: AppStrings.of(context, 'explore'),
           ),
-        ),
+          NavigationDestination(
+            icon: const Icon(Icons.smart_toy_outlined),
+            selectedIcon: const Icon(Icons.smart_toy_rounded),
+            label: AppStrings.of(context, 'cortexAI'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.notifications_none_rounded),
+            selectedIcon: const Icon(Icons.notifications_rounded),
+            label: AppStrings.of(context, 'alerts'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: const Icon(Icons.person_rounded),
+            label: AppStrings.of(context, 'profile'),
+          ),
+        ],
       ),
     );
   }
@@ -1200,68 +1251,6 @@ class _ModernFeatureCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Modern Navigation Item
-class _ModernNavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ModernNavItem({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final primary = scheme.primary;
-    final selected = isSelected;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Semantics(
-          button: true,
-          label: label,
-          selected: selected,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  color: selected ? primary : Colors.grey.shade500,
-                  size: 24,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    height: 1.15,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? primary : Colors.grey.shade600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
           ),
         ),
       ),

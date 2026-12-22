@@ -171,8 +171,8 @@ export default function Climate() {
           component="main"
           sx={{
             flexGrow: 1,
-            ml: "260px",
             minHeight: "100vh",
+            minWidth: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -193,9 +193,9 @@ export default function Climate() {
         component="main"
         sx={{
           flexGrow: 1,
-          ml: "260px",
           pt: 3,
           px: 3,
+          minWidth: 0,
           minHeight: "100vh",
         }}
       >

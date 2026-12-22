@@ -1,3 +1,6 @@
+import cortexPhoto from "./src/routes/cortexPhoto.js";
+import cortexRoutes from "./src/routes/cortexRoutes.js";
+import { loadCortexSettings } from "./src/services/cortex.js";
 // backend/server.js
 import express from "express";
 import dotenv from "dotenv";
@@ -5,7 +8,11 @@ import cors from "cors";
 import http from "http";
 import { Server } from "socket.io";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import connectDB from "./src/config/db.js";
+import { createSocketAuth } from "./src/middleware/socketAuth.js";
+import Admin from "./src/models/Admin.js";
+import { ADMIN_EMERGENCY_ROOM } from "./src/services/emergencyRealtime.js";
 
 // Route Imports
 import userRoutes from "./src/routes/userRoutes.js";
@@ -57,6 +64,7 @@ app.use(
 
 // MongoDB + optional demo data for admin Chatbot / AI-ML pages
 connectDB().then(async () => {
+  await loadCortexSettings();
   await ensureAdmin();
   try {
     await seedDemoDataIfNeeded();
@@ -102,6 +110,8 @@ app.use("/api/location", locationRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/climate", climateRoutes);
 app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/cortex-photo", cortexPhoto);
+app.use("/api/cortex", cortexRoutes);
 app.use("/api/analytics", analyticsRoutes);
 
 // 🟢 FIX — Register Help Alerts Route
@@ -129,8 +139,18 @@ const io = new Server(server, {
 });
 app.set("io", io);
 
+io.use(createSocketAuth({
+  verifyToken: (token) => {
+    if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not configured");
+    return jwt.verify(token, process.env.JWT_SECRET);
+  },
+  Admin,
+  User,
+}));
+
 io.on("connection", (socket) => {
   console.log("⚡ Client connected:", socket.id);
+  if (socket.data.isAdmin) socket.join(ADMIN_EMERGENCY_ROOM);
 
   // Send initial analytics on connection
   socket.on("analytics:subscribe", async () => {

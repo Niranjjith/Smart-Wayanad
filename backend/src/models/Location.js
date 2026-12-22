@@ -7,6 +7,10 @@ const locationSchema = new mongoose.Schema(
       type: String,
       enum: [
         "hospital",
+        "police_station",
+        "fire_station",
+        "rescue_station",
+        "relief_camp",
         "taxi",
         "clinic",
         "helpline",

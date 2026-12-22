@@ -7,8 +7,10 @@ import {
   TextField,
   MenuItem,
   Stack,
+  Toolbar,
 } from "@mui/material";
 import Sidebar from "../layout/Sidebar.jsx";
+import Topbar from "../layout/Topbar.jsx";
 import Footer from "../layout/Footer.jsx";
 import API from "../services/api.js";
 import { toast } from "react-toastify";
@@ -26,7 +28,7 @@ export default function Locations() {
     try {
       const { data } = await API.get("/location");
       setLocations(data);
-    } catch (err) {
+    } catch {
       toast.error("Failed to load locations");
     }
   };
@@ -56,11 +58,12 @@ export default function Locations() {
         component="main"
         sx={{
           flexGrow: 1,
-          ml: "260px", // matches Sidebar width
-          p: 4,
-          mt: 2,
+          minWidth: 0,
+          p: { xs: 2, sm: 3 },
         }}
       >
+        <Topbar title="Service Locations" />
+        <Toolbar />
         <Typography
           variant="h5"
           fontWeight={700}

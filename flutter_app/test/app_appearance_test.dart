@@ -47,6 +47,17 @@ void main() {
     );
   });
 
+  test('system theme mode persists', () async {
+    SharedPreferences.setMockInitialValues({'themeMode': 'light'});
+    await AppAppearance.instance.load();
+
+    await AppAppearance.instance.setThemeMode(ThemeMode.system);
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('themeMode'), 'system');
+    expect(AppAppearance.instance.themeMode, ThemeMode.system);
+  });
+
   testWidgets('settings switch updates persisted app theme immediately',
       (tester) async {
     SharedPreferences.setMockInitialValues({
@@ -66,6 +77,24 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(AppAppearance.instance.isDark, isTrue);
     expect(preferences.getString('themeMode'), 'dark');
+  });
+
+  testWidgets('settings can follow the device theme', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'themeMode': 'light',
+      'language': 'en',
+      'notifications': true,
+    });
+    await AppAppearance.instance.load();
+
+    await tester.pumpWidget(const _ThemedSettingsApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(AppAppearance.instance.themeMode, ThemeMode.system);
+    expect(preferences.getString('themeMode'), 'system');
   });
 
   testWidgets('profile contains only account management actions',

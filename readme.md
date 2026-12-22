@@ -76,6 +76,26 @@ ADMIN_FORCE_RESET=false
 Use strong, unique values for local credentials and JWT secrets. Never commit real credentials.
 
 The API runs at `http://localhost:5000`; its routes are served under `/api`.
+The administrator profile API is served under `/api/admin/profile` and requires
+the administrator JWT: `GET` and `PUT /profile`, `PUT /profile/preferences`,
+`POST /profile/photo` (JPEG/PNG/WebP, 3 MB maximum), and
+`PUT /profile/password`. Password changes invalidate older administrator tokens.
+
+The administrator Settings API also requires the administrator JWT:
+
+- `GET /api/admin/settings` returns persisted general and Cortex settings.
+- `PUT /api/admin/settings/general` saves district and dashboard defaults.
+- `POST /api/admin/settings/general/reset` restores general defaults.
+- `PUT /api/admin/settings/cortex` validates and saves the active Ollama/RAG/vision configuration.
+- `GET /api/admin/settings/status` returns MongoDB, Ollama and Socket.IO status without credentials.
+- `GET /api/admin/settings/users` returns a sanitized administrator directory.
+- `GET /api/admin/settings/audit` returns bounded, read-only administrator activity.
+
+System settings are stored in the MongoDB `SystemSettings` collection; administrator
+appearance settings are stored with each `Admin` account. Cortex model selections
+are checked against models returned by the existing server-configured Ollama URL.
+Role editing, backups/restores, 2FA, session inventory and outbound email/push/SMS
+delivery are not implemented and are intentionally unavailable in the Settings UI.
 
 ### 3. Start the admin dashboard
 
@@ -195,3 +215,6 @@ flutter analyze
 2. Keep changes consistent with the existing component structure.
 3. Run the relevant tests, lint, build, or analyzer.
 4. Do not commit `.env` files, credentials, generated build output, or dependencies.
+
+## Cortex AI upgrade
+See [CORTEX_SETUP.md](CORTEX_SETUP.md) for local Llama setup and limitations.
